@@ -1,5 +1,6 @@
 {
-	"type": "global",
+	"type": "range",
+	"radius": 45,
 	"affects": ["Infantry Javelineer"],
 	"modifications": [
 		{ "value": "UnitMotion/RunMultiplier", "multiply": 1.05 },
