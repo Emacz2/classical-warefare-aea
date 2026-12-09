@@ -2,8 +2,8 @@
 	"genericName": "Iphicratean Arms Reforms",
 	"description": "Ancient authors credit Iphicrates with introducing lighter equipment, smaller shields, and longer spears and swords, improving his infantry’s mobility and reach..",
 	"cost": {
-		"food": 400,
-		"wood": 400
+		"food": 300,
+		"wood": 300
 	
 	},
 	"requirements": {
