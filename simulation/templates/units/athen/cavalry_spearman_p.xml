@@ -3,6 +3,7 @@
   <Identity>
     <SelectionGroupName>units/athen/cavalry_spearman</SelectionGroupName>
     <GenericName>Athenian Horse Scout Spearman</GenericName>
+    <SpecificName>Athēnaios Prodromos</SpecificName>
     <Icon>units/athen/cavalry_pursuit.png</Icon>
   </Identity>
 <Promotion disable=""/>

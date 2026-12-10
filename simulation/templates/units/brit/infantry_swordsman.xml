@@ -1,11 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Entity parent="brit|inf_charge|shield_medium|armor_medium|sword_long|template_unit_infantry_melee_swordsman">
-  <Cost>
-    <Resources>
-    <wood op="add">-15</wood>
-    <metal op="add">15</metal>
-    </Resources>
-  </Cost>
   <Identity>
     <Rank>Elite</Rank>
     <Civ>brit</Civ>
