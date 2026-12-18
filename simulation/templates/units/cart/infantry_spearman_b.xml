@@ -2,11 +2,10 @@
 <Entity parent="carth|hoplite|shield_heavy|armor_medium|helmet_protected|template_unit_infantry_melee_spearman">
  <Builder>
     <Entities datatype="tokens">
-      structures/cart/super_dock
+      structures/cart/numidian_camp
       structures/cart/embassy_celtic
       structures/cart/embassy_iberian
       structures/cart/embassy_italic
-      structures/cart/numidian_camp
     </Entities>
   </Builder>
   <Identity>
