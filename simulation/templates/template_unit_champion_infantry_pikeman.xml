@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Entity parent="template_unit_champion_infantry_melee|inf_brace_pike">
+<Entity parent="inf_brace_pike|template_unit_champion_infantry_melee">
   <Attack>
     <Melee>
       <AttackName>Pike</AttackName>
@@ -23,7 +23,7 @@
   <Identity>
     <GenericName>Champion Pikeman</GenericName>
     <Tooltip>Counters: 2.5 vs Cavalry.</Tooltip>
-    <Classes datatype="tokens">Polearm</Classes>
+    <Classes datatype="tokens">Melee Polearm</Classes>
     <VisibleClasses datatype="tokens">Pikeman</VisibleClasses>
   </Identity>
   <Loot>
