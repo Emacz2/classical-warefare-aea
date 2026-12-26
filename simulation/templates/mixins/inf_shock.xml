@@ -17,6 +17,7 @@
     <Acceleration op="mul">1.15</Acceleration>
     <RunMultiplier op="mul">1.1</RunMultiplier>
   </UnitMotion>
+  <Loot>
       <xp op="add">5</xp>
   </Loot>
   <Identity>
