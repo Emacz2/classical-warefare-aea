@@ -9,11 +9,13 @@
       </Damage>
     </Entity>
   </Resistance>
+    <Loot>
+    <metal op="add">2</metal>
+  </Loot>
  <Identity>
     <GenericName>Light Cavalry</GenericName>
      <VisibleClasses datatype="tokens">Light Cavalry</VisibleClasses>
-    <Tooltip>+1.5 of each resistance and 75% walk speed faster than standard unit</Tooltip>
-    <History>.</History>
+    <Tooltip>Light cavalry. Gains +1.5 Hack, Pierce and Crush resistance. Base walking speed is 75% faster than a standard unit, with 25% greater acceleration.</Tooltip>
   </Identity>
    <UnitMotion>
     <WalkSpeed op="mul">1.75</WalkSpeed>

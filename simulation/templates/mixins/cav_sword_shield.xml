@@ -14,8 +14,16 @@
       </Damage>
     </Entity>
   </Resistance>
+    <Cost>
+    <Resources>
+      <wood op="add">5</wood>
+    </Resources>
+  </Cost>
+  <Loot>
+    <wood op="add">2</wood>
+  </Loot>
   <Identity>
     <GenericName>Cavalry Swordsman with shield</GenericName>
-    <Tooltip>1 tenth of a second longer repeat time</Tooltip>
+   <Tooltip>+1 Pierce and +0.5 Hack and Crush resistance. Costs 5 additional wood and increases attack repeat time by 0.1 seconds.</Tooltip>
   </Identity>
 </Entity>

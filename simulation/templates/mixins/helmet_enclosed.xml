@@ -17,6 +17,9 @@
       <metal op="add">10</metal>
     </Resources>
   </Cost>
+    <Loot>
+    <metal op="add">5</metal>
+  </Loot>
   <Identity>
     <GenericName>Enclosed Helmet</GenericName>
     <Tooltip>+1 of each resistance but -10 vision and +10 metal cost.</Tooltip>

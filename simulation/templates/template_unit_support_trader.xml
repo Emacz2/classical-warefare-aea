@@ -23,9 +23,8 @@
     <Category>LandTrader</Category>
   </TrainingRestrictions>
   <Loot>
-    <xp>10</xp>
-    <food>10</food>
-    <metal>8</metal>
+    <xp>15</xp>
+    <food>5</food>
   </Loot>
   <Position>
     <Anchor>pitch</Anchor>

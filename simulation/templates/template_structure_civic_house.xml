@@ -23,12 +23,15 @@
     <Square width="13.0" depth="13.0"/>
     <Height>5.0</Height>
   </Footprint>
+  <Capturable>
+    <GarrisonRegenRate>0.5</GarrisonRegenRate>
+  </Capturable>
   <GarrisonHolder>
     <Max>5</Max>
     <BuffHeal>0</BuffHeal>
     <EjectHealth>0.1</EjectHealth>
     <EjectClassesOnDestroy datatype="tokens">Unit</EjectClassesOnDestroy>
-    <List datatype="tokens">Civilian Slave</List>
+    <List datatype="tokens">Civilian Slave Infantry Healer SpartW</List>
     <LoadingRange>1</LoadingRange>
   </GarrisonHolder>
   <Health>

@@ -22,6 +22,13 @@
     <VisibleClasses replace="" datatype="tokens">Worker Slave MiningSlave</VisibleClasses>
     <Icon>units/special/mine_slave.png</Icon>
   </Identity>
+    <Loot>
+    <xp>5</xp>
+    <food>0</food>
+    <wood>0</wood>
+    <stone>0</stone>
+    <metal>0</metal>
+  </Loot>
   <ResourceGatherer replace="">
     <MaxDistance>2.0</MaxDistance>
     <BaseSpeed>1.0</BaseSpeed>

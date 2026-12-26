@@ -21,6 +21,10 @@
     </Capture>
   </Attack>
   <Promotion disable=""/>
+    <Loot>
+    <xp op="add">15</xp>
+    <metal op="add">5</metal>
+  </Loot>
   <Identity>
     <VisibleClasses datatype="tokens">Mercenary -Citizen</VisibleClasses>
   </Identity>

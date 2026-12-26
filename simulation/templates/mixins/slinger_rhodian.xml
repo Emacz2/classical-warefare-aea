@@ -28,13 +28,17 @@
     </Projectile>
   </Ranged>
   </Attack>
+    <Loot>
+    <xp op="add">15</xp>
+    <metal op="add">5</metal>
+  </Loot>
   <Identity>
     <Lang>greek</Lang>
     <GenericName>Rhodian Slinger</GenericName>
     <SpecificName>Sphendonḗtēs Rhódios</SpecificName>
      <VisibleClasses datatype="tokens">Mercenary -Citizen</VisibleClasses>
     <Icon>units/mace/infantry_slinger.png</Icon>
-    <Tooltip>Professional slinger delivering accurate, high-impact missile fire. (+20% Pierce +15% Crush DMG, +6 range and 20% more accurate but 2 tenths of a second slower repeat time and +25% train time) Strengths: Superior range and armor penetration with lead shot. Weaknesses: Limited effectiveness once engaged in melee.</Tooltip>
+    <Tooltip>Professional Rhodian slinger renowned for exceptional range and accuracy. Deals 20% more pierce damage and 15% more crush damage, with +6 range and 20% less projectile spread. Requires 25% more training time and attacks 0.2 seconds slower.</Tooltip>
     <History>Rhodian slingers were renowned in the ancient world for their exceptional skill and effectiveness in using the sling as a projectile weapon</History>
   </Identity>
   <ResourceGatherer disable=""/>

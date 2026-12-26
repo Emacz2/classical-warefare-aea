@@ -1,0 +1,13 @@
+{
+  "type": "garrison",
+  "affects": ["House"],
+  "modifications": [
+    {
+      "value": "Population/Bonus",
+      "add": 2
+    }
+  ],
+  "auraName": "Household Management",
+  "auraDescription": "A house with at least one Spartan woman garrisoned inside provides 2 extra population slots.",
+  "stackable": false
+}

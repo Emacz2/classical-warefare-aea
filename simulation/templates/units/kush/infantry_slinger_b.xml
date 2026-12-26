@@ -3,10 +3,9 @@
   <Builder>
     <Entities datatype="tokens">
       structures/kush/pyramid_large
-      structures/kush/temple_amun
+      structures/kush/range
       structures/kush/camp_blemmye
       structures/kush/camp_noba
-      structures/kush/range
     </Entities>
   </Builder>
   <Identity>

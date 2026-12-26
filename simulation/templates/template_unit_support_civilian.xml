@@ -37,11 +37,12 @@
   <Health>
     <Max>50</Max>
   </Health>
-    <Loot>
-    <xp>25</xp>
-    <metal>5</metal>
-    <stone>5</stone>
-    <wood>5</wood>
+     <Loot>
+    <xp>10</xp>
+    <food>0</food>
+    <wood>0</wood>
+    <stone>0</stone>
+    <metal>0</metal>
   </Loot>
   <Identity>
     <GenericName>Civilian</GenericName>

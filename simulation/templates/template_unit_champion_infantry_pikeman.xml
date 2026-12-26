@@ -27,8 +27,7 @@
     <VisibleClasses datatype="tokens">Pikeman</VisibleClasses>
   </Identity>
   <Loot>
-    <wood>15</wood>
-    <metal>20</metal>
+    <wood op="add">5</wood>
   </Loot>
    <Resistance>
     <Entity>

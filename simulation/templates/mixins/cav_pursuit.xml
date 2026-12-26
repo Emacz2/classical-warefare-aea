@@ -33,8 +33,7 @@
  <Identity>
     <GenericName>Pursuit Cavalry</GenericName>
      <VisibleClasses datatype="tokens">Pursuit Cavalry</VisibleClasses>
-     <Tooltip>Pursuit cavalry are fastest cavalry (1.8x walk and run speed and 1.3x acceleration) used for scouting and pursuing enemy cav (2x dmg bonus). They train 10% faster and cost -25 wood, but have only 0.5 Hack and Pierce resistance.</Tooltip>
-    <History>.</History>
+   <Tooltip>Exceptionally mobile cavalry specializing in scouting and pursuing enemy cavalry. Deals double damage against cavalry but has reduced base damage and minimal armor. Requires 10% less training time and costs 25 less wood.</Tooltip>
   </Identity>
    <UnitMotion>
     <WalkSpeed op="mul">1.8</WalkSpeed>

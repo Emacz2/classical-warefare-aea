@@ -46,9 +46,9 @@
     <GenericName>Flamethrower</GenericName>
   </Identity>
   <Loot>
-    <xp>150</xp>
-    <wood>60</wood>
-    <metal>30</metal>
+    <xp>125</xp>
+    <wood>80</wood>
+    <metal>40</metal>
   </Loot>
   <Vision>
     <Range>60</Range>

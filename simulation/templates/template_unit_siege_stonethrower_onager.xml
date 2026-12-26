@@ -30,8 +30,9 @@
     </Resources>
   </Cost>
   <Loot>
-    <wood>60</wood>
-    <stone>30</stone>
+    <xp>125</xp>
+    <wood>120</wood>
+    <stone>60</stone>
   </Loot>
   <Health>
     <Max>250</Max>

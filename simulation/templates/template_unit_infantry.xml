@@ -36,8 +36,6 @@
   </Health>
     <Loot>
     <xp>40</xp>
-    <wood>5</wood>
-    <metal>5</metal>
   </Loot>
   <Identity>
     <Classes datatype="tokens">Human CitizenSoldier</Classes>

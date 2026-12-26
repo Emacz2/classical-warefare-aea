@@ -13,8 +13,10 @@
      <Health>
     <Max>250</Max>
   </Health>
-    <Loot>
+  <Loot>
     <xp>150</xp>
+    <metal>15</metal>
+    <wood>5</wood>
   </Loot>
   <Identity>
     <VisibleClasses datatype="tokens">Infantry</VisibleClasses>

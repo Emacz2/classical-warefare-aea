@@ -1,32 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Entity parent="spartan|template_unit_support_female_citizen">
- <Auras datatype="tokens">
+<Entity parent="spartan|template_unit_support">
+  <Auras datatype="tokens">
     units/spart_oikos
+    units/spart_household
   </Auras>
-  <Builder disable=""/>
-  <ResourceGatherer disable=""/>
-    <Cost>
+  <Cost>
     <BuildTime>10</BuildTime>
     <Population>0</Population>
     <Resources>
       <food>50</food>
     </Resources>
   </Cost>
+  <Health>
+    <Max>50</Max>
+  </Health>
   <Identity>
     <Civ>spart</Civ>
     <Lang>greek</Lang>
+    <Phenotype>female</Phenotype>
     <GenericName>Spartan Woman</GenericName>
     <SpecificName>Gynḗ Spartiatís</SpecificName>
-    <VisibleClasses datatype="tokens">-Builder -Worker SpartW</VisibleClasses>
+    <Tooltip>Oversees Helot labor and manages the Spartan household.</Tooltip>
+    <VisibleClasses datatype="tokens">SpartW</VisibleClasses>
     <SelectionGroupName>units/spart/support_female_citizen</SelectionGroupName>
     <Icon>units/spart/female_citizen.png</Icon>
   </Identity>
+  <Loot>
+    <xp>10</xp>
+  </Loot>
+  <Sound>
+    <SoundGroups>
+      <trained>interface/alarm/alarm_create_female.xml</trained>
+    </SoundGroups>
+  </Sound>
   <UnitAI>
     <CanPatrol>true</CanPatrol>
+    <Formations disable=""/>
   </UnitAI>
   <TrainingRestrictions>
-  <Category>SpartW</Category>
+    <Category>SpartW</Category>
   </TrainingRestrictions>
+  <Vision>
+    <Range>35</Range>
+  </Vision>
   <VisualActor>
     <Actor>units/spartans/female_citizen.xml</Actor>
   </VisualActor>

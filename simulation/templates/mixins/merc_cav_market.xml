@@ -17,12 +17,8 @@
       <RepeatTime>1000</RepeatTime>
     </Capture>
   </Attack>
-  <Loot>
-    <metal>15</metal>
-    <food>10</food>
-  </Loot>
    <Identity>
   <VisibleClasses datatype="tokens">Mercenary</VisibleClasses>
-    <Tooltip>Specialized Mercenary with unique stats/abilties. Capture attack is 1. They do not gain forge techs or WTF. And have a different promotion system/stats</Tooltip>
+    <Tooltip>Specialized mercenary cavalry recruited through the Market. Has 1 capture strength and does not benefit from Forge or Fortress technologies.</Tooltip>
   </Identity>
 </Entity>

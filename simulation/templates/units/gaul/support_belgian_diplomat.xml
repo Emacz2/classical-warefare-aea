@@ -27,8 +27,8 @@
     </Requirements>
   </Identity>
   <Loot>
-    <xp>150</xp>
-    <food>10</food>
+    <xp>75</xp>
+    <food>5</food>
     <metal>10</metal>
   </Loot>
   <Position>

@@ -33,6 +33,6 @@
   <Identity>
     <GenericName>Raider</GenericName>
     <VisibleClasses datatype="tokens">Raider</VisibleClasses>
-    <Tooltip>Raiders walk 10% faster, deal 25% more damage to support units, and gain +0.5 capture attack.</Tooltip>
+  <Tooltip>Raiders specialize in disrupting enemy economies. They walk 10% faster, deal 25% more damage against support units and gain 0.5 capture strength, but have a 5% lower run multiplier.</Tooltip>
   </Identity>
 </Entity>

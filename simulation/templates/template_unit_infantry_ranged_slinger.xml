@@ -35,6 +35,9 @@
       <stone>20</stone>
     </Resources>
   </Cost>
+    <Loot>
+    <stone op="add">5</stone>
+  </Loot>
   <Identity>
     <VisibleClasses datatype="tokens">Slinger</VisibleClasses>
     <GenericName>Slinger</GenericName>

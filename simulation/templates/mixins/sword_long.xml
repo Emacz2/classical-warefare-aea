@@ -15,6 +15,9 @@
       <metal op="add">10</metal>
     </Resources>
   </Cost>
+    <Loot>
+    <metal op="add">5</metal>
+  </Loot>
   <UnitMotion>
  <WalkSpeed op="mul">0.98</WalkSpeed>
   <Acceleration op="add">-2</Acceleration>

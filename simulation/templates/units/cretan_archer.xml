@@ -17,7 +17,7 @@
     <GenericName>Cretan Archer</GenericName>
     <SpecificName>Toxótēs Krētikós</SpecificName>
     <Icon>units/mace/infantry_archer.png</Icon>
-    <Tooltip>Renowned for exceptional accuracy and rapid fire; -100 ms repeat time, 25% more accurate. Strengths: Highly effective against lightly armored troops at range. Weaknesses: Requires protection from cavalry and melee infantry.</Tooltip>
+    <Tooltip>Renowned for exceptional accuracy and rapid fire. Attacks 0.1 seconds faster and has 20% less projectile spread than a standard archer. Requires 10% more training time. Particularly effective against lightly armored troops.</Tooltip>
     <History>Cretan archers were among the most sought-after professional missile troops of the ancient Mediterranean.</History>
   </Identity>
   <VisualActor>

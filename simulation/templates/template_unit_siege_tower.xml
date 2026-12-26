@@ -6,7 +6,7 @@
       <Capture>15</Capture>
       <MaxRange>10</MaxRange>
       <RepeatTime>500</RepeatTime>
-      <RestrictedClasses datatype="tokens">Field Palisade Wall</RestrictedClasses>
+      <RestrictedClasses datatype="tokens">Field Palisade</RestrictedClasses>
     </Capture>
     <Ranged>
       <AttackName>Bow</AttackName>
@@ -21,7 +21,7 @@
         <Z>0</Z>
       </Origin>
       <PrepareTime>1000</PrepareTime>
-      <RepeatTime>2500</RepeatTime>
+      <RepeatTime>3000</RepeatTime>
       <Projectile>
         <Speed>100</Speed>
         <Spread>2</Spread>
@@ -40,8 +40,8 @@
   <BuildingAI>
     <DefaultArrowCount>0</DefaultArrowCount>
     <GarrisonArrowMultiplier>1</GarrisonArrowMultiplier>
-    <MaxArrowCount>40</MaxArrowCount>
-    <GarrisonArrowClasses>Infantry</GarrisonArrowClasses>
+    <MaxArrowCount>10</MaxArrowCount>
+    <GarrisonArrowClasses>Ranged</GarrisonArrowClasses>
   </BuildingAI>
   <Cost>
     <BuildTime>40</BuildTime>
@@ -63,17 +63,21 @@
     <LoadingRange>2</LoadingRange>
   </GarrisonHolder>
   <Health>
-    <Max>500</Max>
+    <Max>600</Max>
   </Health>
   <Identity>
     <VisibleClasses datatype="tokens">Ranged SiegeTower</VisibleClasses>
     <GenericName>Siege Tower</GenericName>
     <Tooltip>Garrison units for transport and to increase firepower.</Tooltip>
   </Identity>
+  <Position>
+    <Anchor>pitch-roll</Anchor>
+    <TurnRate>0.5</TurnRate>
+  </Position>
   <Loot>
-    <xp>250</xp>
-    <wood>100</wood>
-    <metal>60</metal>
+    <xp>300</xp>
+    <wood>200</wood>
+    <metal>120</metal>
   </Loot>
   <Selectable>
     <Overlay>
@@ -99,14 +103,14 @@
   <Resistance>
     <Entity>
       <Damage>
-        <Hack>10</Hack>
+        <Hack>5</Hack>
         <Pierce>50</Pierce>
       </Damage>
     </Entity>
   </Resistance>
   <UnitMotion>
-    <WalkSpeed op="mul">0.5</WalkSpeed>
-    <Acceleration op="mul">0.5</Acceleration>
+    <WalkSpeed op="mul">0.25</WalkSpeed>
+    <Acceleration op="mul">0.25</Acceleration>
   </UnitMotion>
   <Vision>
     <Range>80</Range>

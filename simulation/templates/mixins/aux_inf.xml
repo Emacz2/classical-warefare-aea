@@ -15,7 +15,7 @@
   <Attack>
     <Capture>
       <AttackName>Capture</AttackName>
-      <Capture>3.0</Capture>
+      <Capture>2.0</Capture>
       <MaxRange>3</MaxRange>
       <RepeatTime>1000</RepeatTime>
     </Capture>
@@ -44,8 +44,11 @@
       <food.grain disable="" />
     </Rates>
   </ResourceGatherer>
+   <Loot>
+    <xp op="add">5</xp>
+  </Loot>
   <Identity>
     <VisibleClasses datatype="tokens">Auxiliary -Citizen</VisibleClasses>
-    <Tooltip>Auxiliary Infantry are professional frontier soldiers. They train 10% faster than Citizen Infantry, cost 110 food, deal 5% more melee and ranged damage, build normally, gather fruit, meat and wood at 75% efficiency, gather stone and metal at 50% efficiency, and cannot farm.</Tooltip>
+    <Tooltip>Professional Roman auxiliary infantry. Costs 110 food, requires 10% less training time, deals 5% more damage and has 3 capture strength. Builds normally, gathers fruit, meat and wood at 75% efficiency, and stone and metal at 50% efficiency. Cannot farm.</Tooltip>
   </Identity>
 </Entity>

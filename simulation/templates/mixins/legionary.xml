@@ -27,9 +27,13 @@
       </Damage>
     </Entity>
   </Resistance>
+    <Loot>
+    <xp op="add">10</xp>
+    <metal op="add">5</metal>
+  </Loot>
   <Identity>
     <Rank>Elite</Rank>
     <VisibleClasses datatype="tokens">Legionary</VisibleClasses>
-    <Tooltip>Roman Legionaries were the backbone of the Roman Army during the late Republic and into the Empire phase. They gain +0.5 Hack and Pierce resistance and are 25% faster builders. They take 10% addiontal train time and cost +10 metal.  Fuit, meat and wood gather rates are 25% slower, than other elite soliders.  Metal and stone is 50% slower.  And they can not farm. </Tooltip>
+    <Tooltip>Professional Roman legionaries gain +0.5 Hack and Pierce resistance and build 25% faster. Require 10% more training time and 10 additional metal. Gather fruit, meat and wood at 75% efficiency, and stone and metal at 50% efficiency. Cannot farm.</Tooltip>
   </Identity>
 </Entity>

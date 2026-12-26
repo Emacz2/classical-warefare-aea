@@ -1,13 +1,17 @@
 {
-	"type": "range",
-	"radius": 25,
-	"affects": ["HelotM"],
-	"modifications": [
-		{ "value": "ResourceGatherer/BaseSpeed", "multiply": 1.1 },
-		{ "value": "Builder/Rate", "multiply": 1.1 }
-	],
-	"auraName": "Guardians of the Oikos",
-	"auraDescription": "Spartan women oversee the estates that sustain Lacedaemon. Helots gather resources and construct buildings 10% faster.",
-	"overlayIcon": "art/textures/ui/session/auras/buildgather_bonus.png",
-	"stackable": false
+  "type": "range",
+  "radius": 25,
+  "affects": ["HelotM"],
+  "modifications": [
+    { "value": "ResourceGatherer/BaseSpeed", "multiply": 1.1 },
+    { "value": "Builder/Rate", "multiply": 1.1 },
+    { "value": "ResourceGatherer/Capacities/food", "add": 5 },
+    { "value": "ResourceGatherer/Capacities/wood", "add": 5 },
+    { "value": "ResourceGatherer/Capacities/stone", "add": 5 },
+    { "value": "ResourceGatherer/Capacities/metal", "add": 5 }
+  ],
+  "auraName": "Guardians of the Oikos",
+  "auraDescription": "Spartan women oversee the estates that sustain Lacedaemon. Nearby Helots gather resources and construct buildings 10% faster and can carry 5 additional resources per trip.",
+  "overlayIcon": "art/textures/ui/session/auras/buildgather_bonus.png",
+  "stackable": false
 }

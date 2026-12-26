@@ -13,8 +13,12 @@
    <Health>
     <Max>250</Max>
   </Health>
-  <Loot>
-    <xp>80</xp>
+   <Loot>
+    <xp>100</xp>
+    <food>15</food>
+    <wood>0</wood>
+    <stone>0</stone>
+    <metal>0</metal>
   </Loot>
   <Position>
     <TurnRate>4</TurnRate>

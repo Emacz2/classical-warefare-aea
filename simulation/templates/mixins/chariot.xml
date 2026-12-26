@@ -21,10 +21,11 @@
    <Health>
     <Max op="add">50</Max>
   </Health>
-   <Loot>
-    <xp>125</xp>
-    <metal>15</metal>
-    <wood>30</wood>
+  <Loot>
+    <xp op="add">30</xp>
+    <food op="add">5</food>
+    <wood op="add">30</wood>
+    <metal op="add">10</metal>
   </Loot>
   <Identity>
     <VisibleClasses datatype="tokens">Chariot</VisibleClasses>

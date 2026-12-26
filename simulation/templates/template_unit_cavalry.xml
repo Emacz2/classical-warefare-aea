@@ -30,8 +30,7 @@
   </Health>
     <Loot>
     <xp>60</xp>
-    <metal>5</metal>
-    <wood>5</wood>
+    <food>5</food>
   </Loot>
   <Footprint replace="">
     <Square width="3.0" depth="6.0"/>

@@ -16,10 +16,12 @@
    <Position>
     <TurnRate>6</TurnRate>
   </Position>
+    <Loot>
+    <metal op="add">10</metal>
+  </Loot>
  <Identity>
     <GenericName>Heavily Armored Cavalry</GenericName>
      <VisibleClasses datatype="tokens">Heavy Cavalry</VisibleClasses>
-    <Tooltip>4.5 Hack, 4 Pierce and 3.5 Crush resistance but only 40%% faster walk speed than standard unit</Tooltip>
-    <History>.</History>
+   <Tooltip>Heavily armored cavalry. Gains +4.5 Hack, +4 Pierce and +3.5 Crush resistance. Base walking speed is 45% faster than a standard unit.</Tooltip>
   </Identity>
 </Entity>

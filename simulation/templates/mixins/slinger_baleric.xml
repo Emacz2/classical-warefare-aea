@@ -22,7 +22,7 @@
     <GenericName>Balearic Slinger</GenericName>
     <SpecificName>Qallāʿ Ibušimi</SpecificName>
     <Icon>units/cart/infantry_slinger.png</Icon>
-    <Tooltip>Elite Balearic slinger with 25% more ranged damage, +2 range and 10% better accuracy, but a 0.2 second slower repeat time and 25% longer training time.</Tooltip>
+    <Tooltip>Elite Balearic slinger. Deals 25% more Pierce and Crush damage, gains 2 additional range and has 10% less projectile spread. Requires 25% more training time and attacks 0.2 seconds slower.</Tooltip>
     <History>The Balearic slingers, indigenous to the Balearic Islands, were famed throughout antiquity for their mastery of the sling.</History>
   </Identity>
 </Entity>
