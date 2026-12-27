@@ -26,6 +26,10 @@
       <wood>40</wood>
     </Resources>
   </Cost>
+  <Loot>
+  <wood op="add">10</wood>
+  <metal op="add">3</metal>
+</Loot>
   <Identity>
     <GenericName>Pikeman</GenericName>
     <Tooltip>Counters: 2.5 vs Cavalry.</Tooltip>

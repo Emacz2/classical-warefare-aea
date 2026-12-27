@@ -1,7 +1,7 @@
 {
   "type": "range",
   "radius": 25,
-  "affects": ["HelotM"],
+  "affects": ["HelotM", "HelotW"],
   "modifications": [
     { "value": "ResourceGatherer/BaseSpeed", "multiply": 1.1 },
     { "value": "Builder/Rate", "multiply": 1.1 },

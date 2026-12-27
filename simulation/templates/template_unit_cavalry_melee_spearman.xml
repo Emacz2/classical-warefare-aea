@@ -25,6 +25,10 @@
       <wood>50</wood>
     </Resources>
   </Cost>
+  <Loot>
+  <wood op="add">7</wood>
+  <metal op="add">3</metal>
+</Loot>
   <Identity>
     <GenericName>Cavalry Spearman</GenericName>
     <Tooltip>Counters: 1.5× vs Cavalry.</Tooltip>

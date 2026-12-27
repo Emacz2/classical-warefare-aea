@@ -25,6 +25,10 @@
       <wood>35</wood>
     </Resources>
   </Cost>
+  <Loot>
+  <wood op="add">5</wood>
+  <metal op="add">3</metal>
+</Loot>
   <Identity>
     <GenericName>Javelineer</GenericName>
     <VisibleClasses datatype="tokens">Javelineer</VisibleClasses>

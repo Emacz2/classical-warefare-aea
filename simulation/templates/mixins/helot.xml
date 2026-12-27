@@ -39,8 +39,8 @@
     <MaxDistance>2.0</MaxDistance>
     <BaseSpeed>1.0</BaseSpeed>
     <Rates>
-    <food.fruit>1</food.fruit>
-      <food.grain>0.5</food.grain>
+    <food.fruit>0.75</food.fruit>
+      <food.grain>0.4</food.grain>
       <food.meat>4</food.meat>
       <wood.tree>0.8</wood.tree>
       <wood.ruins>5</wood.ruins>
@@ -65,8 +65,11 @@
       </Damage>
     </Entity>
   </Resistance>
+  <Loot>
+  <xp>20</xp>
+</Loot>
   <Identity>
-    <VisibleClasses datatype="tokens">HelotM -Soldier -Citizen</VisibleClasses>
-    <Tooltip>Helots have 25% less range, wider spread, and 10% less damage than normal citizen infantry, but the same gather rates as civilians. They have 75 HP and cost only 40 food and 10 wood or stone. They do not receive forge techs.</Tooltip>
+     <VisibleClasses datatype="tokens">HelotM -Soldier -Citizen</VisibleClasses>
+  <Tooltip>Helots gather wood, stone and metal as efficiently as civilians but gather food more slowly. They have 75 health, 10% less ranged damage, 3 less range and 25% greater projectile spread. They can earn their freedom through military service.</Tooltip>
   </Identity>
 </Entity>

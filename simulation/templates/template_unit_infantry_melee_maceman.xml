@@ -25,6 +25,10 @@
       <stone>10</stone>
     </Resources>
   </Cost>
+  <Loot>
+  <wood op="add">3</wood>
+  <stone op="add">3</stone>
+</Loot>
   <Identity>
     <GenericName>Maceman</GenericName>
     <VisibleClasses datatype="tokens">Maceman</VisibleClasses>

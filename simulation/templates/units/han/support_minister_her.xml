@@ -38,9 +38,9 @@
     </Requirements>
   </Identity>
   <Loot>
-    <xp>150</xp>
-    <food>10</food>
-    <metal>10</metal>
+    <xp>90</xp>
+    <food>5</food>
+    <metal>15</metal>
   </Loot>
   <Minimap>
     <Type>hero</Type>

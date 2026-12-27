@@ -19,12 +19,16 @@
       <PreferredClasses datatype="tokens">Unit+!Ship</PreferredClasses>
     </Melee>
   </Attack>
-<Cost>
+  <Cost>
     <Resources>
-      <wood>30</wood>
-      <metal>20</metal>
+      <wood>0</wood>
+      <metal>30</metal>
     </Resources>
   </Cost>
+  <Loot>
+    <metal op="add">10</metal>
+  </Loot>
+
   <Identity>
     <GenericName>Cavalry Swordsman</GenericName>
     <VisibleClasses datatype="tokens">Swordsman</VisibleClasses>

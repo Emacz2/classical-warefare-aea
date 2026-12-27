@@ -1,11 +1,11 @@
 {
-	"type": "global",
-	"affects": ["Helot"],
-	"modifications": [
-		{ "value": "Promotion/RequiredXp", "multiply": 0.5 }
-	],
-	"auraName": "Helot liberation",
-	"showDescription": 1,
-	"auraDescription": "Helots promote 50% faster to neodamodes.",
-	"overlayIcon": "art/textures/ui/session/auras/speed_bonus.png"
+  "type": "global",
+  "affects": ["HelotM"],
+  "modifications": [
+    { "value": "Promotion/RequiredXp", "multiply": 0.5 }
+  ],
+  "auraName": "Helot Liberation",
+  "showDescription": 1,
+  "auraDescription": "Male Helots require 50% less experience to earn their freedom and become Neodamodes.",
+  "overlayIcon": "art/textures/ui/session/auras/speed_bonus.png"
 }

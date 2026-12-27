@@ -44,6 +44,7 @@
   <Identity>
    <VisibleClasses datatype="tokens">Mercenary -Citizen</VisibleClasses>
    <Tooltip>Professional mercenary cavalry. Requires 20% less training time than citizen cavalry. Melee units deal 10% more damage, while ranged units deal 5% more damage and have 10% less projectile spread. Has 1 capture strength and cannot gather resources.</Tooltip>
+  </Identity>
   <ResourceGatherer disable=""/>
 </Entity>
 

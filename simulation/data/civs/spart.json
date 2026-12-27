@@ -35,27 +35,31 @@
 		"structures/spart/wallset_stone"
 	],
 	"StartEntities": [
-		{
-			"Template": "structures/spart/civil_centre"
-		},
-		{
-			"Template": "units/spart/infantry_spearman_b",
-			"Count": 4
-		},
-		{
-			"Template": "units/spart/helot_javelineer",
-			"Count": 4
-		},
-		{
-			"Template": "units/spart/support_female_citizen"
-		},
-		{
-			"Template": "units/spart/cavalry_spearman_p"
-		},
-		{
-			"Template": "units/spart/champion_infantry_spear_b"
-		}
-	],
+  {
+    "Template": "structures/spart/civil_centre"
+  },
+  {
+    "Template": "units/spart/infantry_spearman_b",
+    "Count": 4
+  },
+  {
+    "Template": "units/spart/support_female_helot",
+    "Count": 2
+  },
+  {
+    "Template": "units/spart/helot_javelineer",
+    "Count": 2
+  },
+  {
+    "Template": "units/spart/support_female_citizen"
+  },
+  {
+    "Template": "units/spart/cavalry_spearman_p"
+  },
+  {
+    "Template": "units/spart/champion_infantry_spear_b"
+  }
+],
 	"AINames": [
 		"Agesilaus",
 		"Agesipolis",

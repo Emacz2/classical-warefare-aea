@@ -34,27 +34,27 @@
   <Health>
     <Max>40</Max>
   </Health>
-  <ResourceGatherer>
-    <MaxDistance>2.0</MaxDistance>
-    <BaseSpeed>1.0</BaseSpeed>
-    <Rates>
-      <food.fruit>1</food.fruit>
-      <food.grain>0.5</food.grain>
-      <food.meat>4</food.meat>
-      <wood.tree>0.6</wood.tree>
-      <wood.ruins>5</wood.ruins>
-      <stone.rock>0.3</stone.rock>
-      <stone.ruins>2</stone.ruins>
-      <metal.ore>0.3</metal.ore>
-      <metal.ruins>2</metal.ruins>
-    </Rates>
-    <Capacities>
-      <food>15</food>
-      <wood>15</wood>
-      <stone>15</stone>
-      <metal>15</metal>
-    </Capacities>
-  </ResourceGatherer>
+ <ResourceGatherer>
+  <MaxDistance>2.0</MaxDistance>
+  <BaseSpeed>1.0</BaseSpeed>
+  <Rates>
+    <food.fruit>1</food.fruit>
+    <food.grain>0.5</food.grain>
+    <food.meat>4</food.meat>
+    <wood.tree>0.5</wood.tree>
+    <wood.ruins>5</wood.ruins>
+    <stone.rock>0.2</stone.rock>
+    <stone.ruins>2</stone.ruins>
+    <metal.ore>0.2</metal.ore>
+    <metal.ruins>2</metal.ruins>
+  </Rates>
+  <Capacities>
+    <food>10</food>
+    <wood>5</wood>
+    <stone>5</stone>
+    <metal>5</metal>
+  </Capacities>
+</ResourceGatherer>
   <Resistance>
     <Entity>
       <Damage>
@@ -64,8 +64,15 @@
       </Damage>
     </Entity>
   </Resistance>
-  <Identity>
-    <VisibleClasses datatype="tokens">HelotW</VisibleClasses>
-    <Tooltip>Helot women 50% less dmg and -10 health, but metal/stone/wood gather rates .1 more than other women. They don't count towards population</Tooltip>
-  </Identity>
+<Loot>
+  <xp>5</xp>
+  <food>0</food>
+  <wood>0</wood>
+  <stone>0</stone>
+  <metal>0</metal>
+</Loot>
+<Identity>
+  <VisibleClasses datatype="tokens">HelotW</VisibleClasses>
+  <Tooltip>Female Helots gather food as efficiently as civilians but gather wood, stone and metal more slowly. They have 40 health, cannot construct buildings and do not count towards the population limit.</Tooltip>
+</Identity>
 </Entity>
