@@ -1,13 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Entity parent="helot_woman|template_unit_support_female_citizen">
-<Builder disable=""/>
+<Builder replace="">
+  <Rate>1.0</Rate>
+  <Entities datatype="tokens">
+    structures/{civ}/field
+    structures/{civ}/farmstead
+  </Entities>
+</Builder>
   <Identity>
     <Civ>spart</Civ>
     <Lang>greek</Lang>
     <GenericName>Helot Woman</GenericName>
     <SpecificName>Heílōs</SpecificName>
      <Classes datatype="tokens">-FemaleCitizen</Classes>
-    <VisibleClasses datatype="tokens">HelotW -Builder -Citizen</VisibleClasses>
+    <VisibleClasses datatype="tokens">HelotW -Citizen</VisibleClasses>
+    <Tooltip>Female Helots specialize in agriculture and can construct Fields and Kleroi. They gather wood, stone and metal more slowly than civilians and do not count towards the population limit.</Tooltip>
     <SelectionGroupName>units/spart/support_female_helot</SelectionGroupName>
     <Icon>units/spart/support_female_citizen.png</Icon>
   </Identity>
