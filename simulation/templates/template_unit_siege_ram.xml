@@ -47,8 +47,8 @@
     <VisibleClasses datatype="tokens">Melee Ram</VisibleClasses>
   </Identity>
   <Loot>
-    <xp>200</xp>
-    <wood>50</wood>
+    <xp>150</xp>
+    <wood>100</wood>
   </Loot>
   <Resistance>
     <Entity>

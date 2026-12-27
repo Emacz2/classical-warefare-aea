@@ -1,29 +1,63 @@
 {
-	"genericName": "Helot Economy",
-	"description": "Helots were the state-owned agricultural laborers of Sparta. They farmed the land and were required to provide a substantial portion of their harvest to support Spartan citizens, allowing them to devote themselves to military training.",
-	"cost": {
-		"food": 300,
-		"wood": 300,
-		"metal": 150,
-		"stone": 150
-	},
-	"requirements": {
-		"all": [
-			{ "civ": "spart" }
-		]
-	},
-	"icon": "sickle_2.png",
-	"researchTime": 40,
-	"tooltip": "Helots gather resources 25% faster but deal 15% less damage in combat.",
-	"modifications": [
-		{ "value": "ResourceGatherer/Rates/food.grain", "multiply": 1.25},
-		{ "value": "ResourceGatherer/Rates/metal.ore", "multiply": 1.25 },
-		{ "value": "ResourceGatherer/Rates/wood.tree", "multiply": 1.25 },
-		{ "value": "ResourceGatherer/Rates/stone.rock", "multiply": 1.25 },
-		{ "value": "Attack/Ranged/Damage/Hack", "multiply": 0.85 },
-		{ "value": "Attack/Ranged/Damage/Pierce", "multiply": 0.85 },
-		{ "value": "Attack/Ranged/Damage/Crush", "multiply": 0.85 }
-	],
-		"affects": ["Helot"],
-	"soundComplete": "interface/alarm/alarm_upgradearmory.xml"
+	 "genericName": "Helot Economy",
+  "description": "The Spartan economy depended heavily on Helot labor. Helots cultivated agricultural estates and supplied Spartan citizens with a substantial portion of their harvest, allowing them to devote themselves to military training.",
+  "cost": {
+    "food": 200,
+    "wood": 200,
+    "metal": 50,
+    "stone": 50
+  },
+  "requirements": {
+    "all": [
+      { "tech": "phase_village" },
+      { "civ": "spart" }
+    ]
+  },
+  "icon": "sickle_2.png",
+  "researchTime": 30,
+  "tooltip": "Male Helots gather wood, stone and metal 25% faster but deal 15% less ranged damage. Female Helots farm 25% faster but have 25% less health.",
+  "modifications": [
+    {
+      "value": "ResourceGatherer/Rates/wood.tree",
+      "multiply": 1.25,
+      "affects": "HelotM"
+    },
+    {
+      "value": "ResourceGatherer/Rates/stone.rock",
+      "multiply": 1.25,
+      "affects": "HelotM"
+    },
+    {
+      "value": "ResourceGatherer/Rates/metal.ore",
+      "multiply": 1.25,
+      "affects": "HelotM"
+    },
+    {
+      "value": "ResourceGatherer/Rates/food.grain",
+      "multiply": 1.25,
+      "affects": "HelotW"
+    },
+    {
+      "value": "Attack/Ranged/Damage/Hack",
+      "multiply": 0.85,
+      "affects": "HelotM"
+    },
+    {
+      "value": "Attack/Ranged/Damage/Pierce",
+      "multiply": 0.85,
+      "affects": "HelotM"
+    },
+    {
+      "value": "Attack/Ranged/Damage/Crush",
+      "multiply": 0.85,
+      "affects": "HelotM"
+    },
+    {
+      "value": "Health/Max",
+      "multiply": 0.75,
+      "affects": "HelotW"
+    }
+  ],
+
+  "soundComplete": "interface/alarm/alarm_upgradearmory.xml"
 }

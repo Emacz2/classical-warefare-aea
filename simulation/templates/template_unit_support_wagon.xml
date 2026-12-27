@@ -24,11 +24,9 @@
     <Tooltip>Mobile dropsite for all resources.</Tooltip>
   </Identity>
   <Loot>
-    <xp>100</xp>
+    <xp>25</xp>
     <food>10</food>
-    <wood>10</wood>
-    <stone>10</stone>
-    <metal>10</metal>
+    <metal>5</metal>
   </Loot>
   <Position>
     <Anchor>pitch</Anchor>

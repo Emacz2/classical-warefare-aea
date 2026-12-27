@@ -26,11 +26,14 @@
     <Acceleration op="mul">1.25</Acceleration>
     <RunMultiplier op="mul">1.15</RunMultiplier>
   </UnitMotion>
+    <Loot>
+    <xp op="add">5</xp>
+  </Loot>
   <Identity>
    <Classes datatype="tokens">Charge</Classes>
    <VisibleClasses datatype="tokens">Shock</VisibleClasses>
     <GenericName>Shock Cavalry</GenericName>
-    <Tooltip>A shock charge. Charges (25% faster acceleration and 15% faster Run) into combat, delivering a powerful mounted impact on first contact (+25 Crush dmg, +12 crush splash dmg) before continuing normal melee. Temporarily loses 2 Pierce resistance while charging</Tooltip>
+   <Tooltip>Shock cavalry charges from 15 to 25 meters away, inflicting 25 Crush damage on impact and 12 Crush splash damage within 2 meters. Gains 25% greater acceleration and a 15% higher run multiplier. Loses 2 Pierce resistance while charging.</Tooltip>
   </Identity>
 </Entity>
 

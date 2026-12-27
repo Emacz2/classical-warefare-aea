@@ -4,12 +4,6 @@
     <BuildTime op="mul">0.9</BuildTime>
   </Cost>
   <Attack>
-    <Capture>
-      <AttackName>Capture</AttackName>
-      <Capture>3.0</Capture>
-      <MaxRange>3</MaxRange>
-      <RepeatTime>1000</RepeatTime>
-    </Capture>
     <Melee merge="">
       <Damage>
         <Hack op="mul">1.05</Hack>
@@ -25,6 +19,9 @@
       </Damage>
     </Ranged>
   </Attack>
+  <Loot>
+    <xp op="add">5</xp>
+  </Loot>
   <Identity>
     <VisibleClasses datatype="tokens">Auxiliary</VisibleClasses>
     <Tooltip>Auxiliary Champions are elite professional soldiers recruited from Rome's auxiliary forces. They train 10% faster than native Champions and deal 5% more melee and ranged damage.</Tooltip>

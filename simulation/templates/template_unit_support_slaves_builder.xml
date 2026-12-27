@@ -63,7 +63,11 @@
     </Capacities>
   </ResourceGatherer>
   <Loot>
-    <xp>10</xp>
+    <xp>5</xp>
+    <food>0</food>
+    <wood>0</wood>
+    <stone>0</stone>
+    <metal>0</metal>
   </Loot>
   <TreasureCollector disable=""/>
   <Sound>

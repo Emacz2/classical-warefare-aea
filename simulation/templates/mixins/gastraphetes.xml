@@ -21,8 +21,12 @@
   <Cost>
     <BuildTime op="mul">1.25</BuildTime>
   </Cost>
+    <Loot>
+    <wood op="add">5</wood>
+    <metal op="add">3</metal>
+  </Loot>
   <Identity>
-   <Classes>Mechanical Bow</Classes>
+   <Classes datatype="tokens">Mechanical Bow</Classes>
       <History>Gastraphetes ("belly-bow") was one of the earliest known mechanical projectile weapons developed in the Greek world during the Classical period. It was the technological ancestor of later torsion-powered siege engines.</History>
   </Identity>
  <UnitMotion>

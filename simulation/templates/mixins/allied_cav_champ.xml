@@ -11,7 +11,7 @@
   </Cost>
   <Identity>
     <VisibleClasses datatype="tokens">Allied</VisibleClasses>
-    <Tooltip>Allied Champion Cavalry 20% more train time but resource cost is converted to food (450)</Tooltip>
+    <Tooltip>Allied champion cavalry. Requires 20% more training time and costs 450 food exclusively.</Tooltip>
   </Identity>
   <ResourceGatherer disable=""/>
 </Entity>

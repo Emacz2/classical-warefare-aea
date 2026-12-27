@@ -26,6 +26,10 @@
       <wood>35</wood>
     </Resources>
   </Cost>
+  <Loot>
+  <wood op="add">3</wood>
+  <metal op="add">1</metal>
+</Loot>
   <Identity>
     <GenericName>Archer</GenericName>
   </Identity>

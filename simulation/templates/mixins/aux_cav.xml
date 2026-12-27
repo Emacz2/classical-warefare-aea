@@ -12,7 +12,7 @@
   <Attack>
     <Capture>
       <AttackName>Capture</AttackName>
-      <Capture>3.0</Capture>
+      <Capture>1.5</Capture>
       <MaxRange>3</MaxRange>
       <RepeatTime>1000</RepeatTime>
     </Capture>
@@ -31,9 +31,12 @@
       </Damage>
     </Ranged>
   </Attack>
+  <Loot>
+    <xp op="add">5</xp>
+  </Loot>
   <Identity>
-    <VisibleClasses datatype="tokens">Auxiliary</VisibleClasses>
-    <Tooltip>Auxiliary Cavalry are professional frontier soldiers. They train 10% faster than Citizen Cavalry, cost 210 food, deal 5% more melee and ranged damage, cannot build, and retain the standard gathering abilities of their base cavalry template.</Tooltip>
+    <VisibleClasses datatype="tokens">Auxiliary -Citizen</VisibleClasses>
+    <Tooltip>Professional Roman auxiliary cavalry. Costs 210 food, requires 10% less training time, deals 5% more damage and has 1.5 capture strength. Cannot construct buildings but retains standard cavalry gathering abilities.</Tooltip>
   </Identity>
   <Builder disable="" />
 </Entity>

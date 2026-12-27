@@ -17,6 +17,9 @@
       <wood op="add">5</wood>
     </Resources>
   </Cost>
+  <Loot>
+    <wood op="add">1</wood>
+  </Loot>
  <Identity>
     <GenericName>Light skirmishing shields</GenericName>
     <Tooltip>+1.5 Pierce and +0.5 Crush/Hack resistance but +5 wood cost and -2% walk speed</Tooltip>

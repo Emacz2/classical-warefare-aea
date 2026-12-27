@@ -78,10 +78,10 @@
       <Techs datatype="tokens">phase_city</Techs>
     </Requirements>
   </Identity>
-  <Loot>
-    <xp>375</xp>
-    <wood>50</wood>
-    <stone>20</stone>
+   <Loot>
+    <xp>175</xp>
+    <wood>160</wood>
+    <stone>100</stone>
   </Loot>
   <Pack>
     <Time>5000</Time>

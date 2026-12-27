@@ -1,15 +1,17 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <Entity>
- <UnitMotion>
-  <WalkSpeed op="mul">1.1</WalkSpeed>
- </UnitMotion>
+  <UnitMotion>
+    <WalkSpeed op="mul">1.1</WalkSpeed>
+  </UnitMotion>
+  <Loot>
+    <xp>30</xp>
+  </Loot>
   <Identity>
     <Lang>greek</Lang>
     <GenericName>Scythian Archer</GenericName>
-    <SpecificName>Toxótēs Syrías</SpecificName>
     <Icon>units/sele/infantry_archer.png</Icon>
-    <Tooltip>Scythian archers; 10% more walk speed</Tooltip>
-  <ResourceGatherer disable=""/>
+    <Tooltip>Highly mobile Scythian archers with 10% increased walking speed.</Tooltip>
   </Identity>
+  <ResourceGatherer disable=""/>
 </Entity>
 

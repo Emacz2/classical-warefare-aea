@@ -1,25 +1,12 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <Entity>
- <Attack>
-  <Melee>
-	<Damage>
-	  <Hack op="mul">0.9</Hack>
-    <Pierce op="mul">0.9</Pierce>
-  </Damage>
-  </Melee>
-</Attack>
- <Cost>
-  <Population>0</Population>
-  <Resources>
-      <food>59</food>
-      <wood>25</wood>
-    </Resources>
-  </Cost>
   <Identity>
-    <VisibleClasses datatype="tokens">Neodamodes -Citizen</VisibleClasses>
+    <VisibleClasses datatype="tokens">Neodamodes -Citizen -Worker</VisibleClasses>
+    <Tooltip>Former Helots granted freedom in return for military service. Neodamodes fight as hoplites and can construct buildings, but cannot gather resources or advance in rank.</Tooltip>
   </Identity>
-   <TrainingRestrictions>
+  <TrainingRestrictions>
     <Category>Neodamodes</Category>
   </TrainingRestrictions>
   <ResourceGatherer disable=""/>
+  <Promotion disable=""/>
 </Entity>

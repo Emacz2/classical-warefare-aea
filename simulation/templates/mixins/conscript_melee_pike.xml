@@ -2,23 +2,28 @@
 <Entity>
   <Attack>
     <Melee>
-      <RepeatTime op="add">150</RepeatTime>
+      <RepeatTime op="add">300</RepeatTime>
     </Melee>
   </Attack>
   <Cost>
     <BuildTime op="mul">0.9</BuildTime>
   </Cost>
+    <ResourceGatherer>
+    <Capacities>
+    <food op="add">5</food>
+    <wood op="add">5</wood>
+    <stone op="add">5</stone>
+    <metal op="add">5</metal>
+    </Capacities>
+  </ResourceGatherer>
   <Promotion>
-    <RequiredXp>60</RequiredXp>
+    <RequiredXp>75</RequiredXp>
   </Promotion>
-  <Loot>
-    <xp>35</xp>
-    <wood>5</wood>
-    <stone>0</stone>
-    <metal>5</metal>
+    <Loot>
+    <xp>30</xp>
   </Loot>
   <Identity>
     <VisibleClasses datatype="tokens">Conscript</VisibleClasses>
-    <Tooltip>Conscript pikemen train 10% faster but attack more slowly. They lose Conscript status when promoted to Basic rank after earning 60 experience.</Tooltip>
+    <Tooltip>Levies are lightly equipped citizens called into military service. They train 10% faster and carry 5 additional resources but have limited military training. Upon earning 75 experience, they become regular citizen soldiers and lose their levy bonuses and penalties.</Tooltip>
   </Identity>
 </Entity>

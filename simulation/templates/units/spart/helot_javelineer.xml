@@ -21,7 +21,6 @@
     <SelectionGroupName>units/spart/helot_javelineer</SelectionGroupName>
     <GenericName>Helot Javelineer</GenericName>
     <SpecificName>Akontistḗs Heílōs</SpecificName>
-    <Tooltip>Slaves of Sparta</Tooltip>
     <Icon>units/spart/helot_jav.png</Icon>
   </Identity>
   <TrainingRestrictions>
@@ -29,7 +28,7 @@
   </TrainingRestrictions>
   <Promotion>
     <Entity>units/spart/neodamodes_spearman</Entity>
-    <RequiredXp>200</RequiredXp>
+    <RequiredXp>300</RequiredXp>
   </Promotion>
   <VisualActor>
     <Actor>units/spartans/helot_jav.xml</Actor>

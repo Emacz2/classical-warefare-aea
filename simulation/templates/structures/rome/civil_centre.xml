@@ -26,13 +26,14 @@
       cc_range
     </Technologies>
   </Researcher>
-  <Trainer>
-    <Entities datatype="tokens">
-      units/{civ}/infantry_spearman_b
-      units/{civ}/infantry_javelineer_b
-      units/{civ}/cavalry_spearman_b
-    </Entities>
-  </Trainer>
+<Trainer>
+  <Entities datatype="tokens">
+    units/{civ}/infantry_spearman_conscript
+    units/{civ}/infantry_spearman_b
+    units/{civ}/infantry_javelineer_b
+    units/{civ}/cavalry_spearman_b
+  </Entities>
+</Trainer>
   <Promotion>
     <Entity>structures/rome/civil_centre_2</Entity>
     <RequiredXp>3000</RequiredXp>

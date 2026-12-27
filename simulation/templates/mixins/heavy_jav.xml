@@ -11,17 +11,20 @@
       <Bonuses>
         <BonusCavMelee>
           <Classes>Melee</Classes>
-          <Multiplier>1.5</Multiplier>
+          <Multiplier>1.2</Multiplier>
         </BonusCavMelee>
       </Bonuses>
       <PreferredClasses datatype="tokens">Melee</PreferredClasses>
     </Ranged>
   </Attack>
+    <Loot>
+    <metal op="add">2</metal>
+  </Loot>
  <UnitMotion>
   <WalkSpeed op="mul">0.98</WalkSpeed>
  </UnitMotion>
   <Identity>
     <Classes datatype="tokens">Heavy</Classes>
-    <Tooltip>Heavy Javelins 75% more pierce dmg but 20% less range, 50% slower repeat time and 2% slower walk speed</Tooltip>
+    <Tooltip>Heavy javelins deal 75% more Pierce damage and 20% additional damage against melee units. Attack range is reduced by 20%, attack repeat time increases by 50%, and movement speed decreases by 2%.</Tooltip>
      </Identity>
 </Entity>

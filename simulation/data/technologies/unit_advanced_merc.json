@@ -89,6 +89,14 @@
 			"value": "Attack/Ranged/Projectile/Spread",
 			"multiply": 0.95,
 			"affects": "Ranged Crossbowman"
+		},
+				{
+			"value": "Loot/xp",
+			"add": 10
+		},
+			{
+			"value": "Loot/metal",
+			"add": 5
 		}
 	],
 	"affects": [

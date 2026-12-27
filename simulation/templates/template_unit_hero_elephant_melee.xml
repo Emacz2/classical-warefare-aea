@@ -36,8 +36,10 @@
   <Health>
     <Max>650</Max>
   </Health>
-    <Loot>
-    <xp>325</xp>
+   <Loot>
+    <xp>390</xp>
+    <food>15</food>
+    <metal>40</metal>
   </Loot>
   <Identity>
     <GenericName>Hero Elephant</GenericName>

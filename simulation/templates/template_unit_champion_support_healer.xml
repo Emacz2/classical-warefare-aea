@@ -24,8 +24,8 @@
     <Max>125</Max>
   </Health>
   <Loot>
-    <xp>50</xp>
-    <metal>10</metal>
+    <xp>65</xp>
+    <metal>5</metal>
   </Loot>
   <Identity>
     <GenericName>Champion Healer</GenericName>

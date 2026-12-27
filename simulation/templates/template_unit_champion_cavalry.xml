@@ -17,9 +17,8 @@
     <Max>200</Max>
   </Health>
       <Loot>
-    <xp>75</xp>
-    <metal>10</metal>
-    <wood>10</wood>
+    <xp>110</xp>
+    <food>5</food>
   </Loot>
   <Footprint replace="">
     <Square width="3.0" depth="6.0"/>

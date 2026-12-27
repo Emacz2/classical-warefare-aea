@@ -78,9 +78,9 @@
     </Requirements>
   </Identity>
   <Loot>
-    <xp>200</xp>
-    <wood>50</wood>
-    <metal>50</metal>
+    <xp>125</xp>
+    <wood>100</wood>
+    <metal>100</metal>
   </Loot>
   <Pack>
     <Time>5000</Time>

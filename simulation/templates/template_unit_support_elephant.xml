@@ -14,8 +14,8 @@
   <Max>250</Max>
 </Health>
 <Loot>
-  <xp>80</xp>
-  <food>25</food>
+  <xp>30</xp>
+  <food>15</food>
 </Loot>
   <Identity>
     <GenericName>Worker Elephant</GenericName>

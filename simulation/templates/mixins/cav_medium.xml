@@ -17,10 +17,12 @@
    <Position>
     <TurnRate>10</TurnRate>
   </Position>
+    <Loot>
+    <metal op="add">5</metal>
+  </Loot>
  <Identity>
     <GenericName>Medium Armored Cavalry</GenericName>
      <VisibleClasses datatype="tokens">Medium Cavalry</VisibleClasses>
-    <Tooltip>+3 Hack +2.5 Pierce and +2 Crush resistance and 60% faster walk speed than standard unit.</Tooltip>
-    <History>.</History>
+    <Tooltip>Medium armored cavalry. Gains +3 Hack, +2.5 Pierce and +2 Crush resistance. Base walking speed is 60% faster than a standard unit, with 15% greater acceleration.</Tooltip>
   </Identity>
 </Entity>

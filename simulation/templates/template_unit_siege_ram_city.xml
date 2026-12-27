@@ -51,9 +51,9 @@
     </Requirements>
   </Identity>
   <Loot>
-    <xp>400</xp>
+    <xp>200</xp>
     <wood>100</wood>
-    <metal>50</metal>
+    <metal>60</metal>
   </Loot>
   <Resistance>
     <Entity>

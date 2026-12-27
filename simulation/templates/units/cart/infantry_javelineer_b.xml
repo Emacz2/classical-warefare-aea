@@ -2,11 +2,10 @@
 <Entity parent="carth|template_unit_infantry_ranged_javelineer">
  <Builder>
     <Entities datatype="tokens">
-      structures/cart/super_dock
+      structures/cart/numidian_camp
       structures/cart/embassy_celtic
       structures/cart/embassy_iberian
       structures/cart/embassy_italic
-      structures/cart/numidian_camp
     </Entities>
   </Builder>
   <Identity>

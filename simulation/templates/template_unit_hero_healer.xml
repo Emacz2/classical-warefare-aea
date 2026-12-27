@@ -19,8 +19,9 @@
   <Health>
     <Max>200</Max>
   </Health>
-    <Loot>
-    <xp>125</xp>
+  <Loot>
+    <xp>120</xp>
+    <metal>5</metal>
   </Loot>
   <Position>
     <Anchor>upright</Anchor>

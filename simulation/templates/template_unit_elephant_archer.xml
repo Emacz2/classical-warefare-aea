@@ -30,8 +30,8 @@
   <Health>
     <Max>350</Max>
   </Health>
-      <Loot>
-    <xp>115</xp>
+   <Loot>
+    <xp>140</xp>
     <metal>10</metal>
     <wood>20</wood>
   </Loot>

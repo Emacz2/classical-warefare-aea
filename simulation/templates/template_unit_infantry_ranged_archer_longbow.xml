@@ -22,10 +22,14 @@
   </Attack>
   <Cost>
     <Resources>
-      <food>45</food>
-      <wood>55</wood>
+      <food>50</food>
+      <wood>50</wood>
     </Resources>
   </Cost>
+  <Loot>
+  <wood op="add">7</wood>
+  <metal op="add">1</metal>
+</Loot>
   <Identity>
     <VisibleClasses datatype="tokens">Archer</VisibleClasses>
     <GenericName>Longbow Archer</GenericName>

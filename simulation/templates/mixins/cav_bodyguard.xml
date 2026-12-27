@@ -23,7 +23,10 @@
       </Damage>
     </Entity>
   </Resistance>
-
+    <Loot>
+    <xp op="add">15</xp>
+    <metal op="add">5</metal>
+  </Loot>
   <Identity>
     <Classes datatype="tokens">Bodyguard</Classes>
     <VisibleClasses datatype="tokens">Bodyguard</VisibleClasses>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Entity parent="template_unit_champion_infantry_melee|inf_brace_spear">
+<Entity parent="inf_brace_spear|template_unit_champion_infantry_melee">
   <Attack>
     <Melee>
       <AttackName>Spear</AttackName>
@@ -23,7 +23,7 @@
   <Identity>
     <GenericName>Champion Spearman</GenericName>
     <Tooltip>Counters: 1.5 × vs Cavalry.</Tooltip>
-    <Classes datatype="tokens">Polearm</Classes>
+    <Classes datatype="tokens">Melee Polearm</Classes>
     <VisibleClasses datatype="tokens">Spearman</VisibleClasses>
   </Identity>
   <Sound>

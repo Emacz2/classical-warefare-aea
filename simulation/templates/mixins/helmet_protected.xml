@@ -17,6 +17,9 @@
       <metal op="add">5</metal>
     </Resources>
   </Cost>
+    <Loot>
+    <metal op="add">3</metal>
+  </Loot>
   <Identity>
     <GenericName>Protected Helmet</GenericName>
     <Tooltip>+0.5 of each resistance but -5 vision and +5 metal cost.</Tooltip>

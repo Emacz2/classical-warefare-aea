@@ -13,6 +13,9 @@
       <wood op="add">10</wood>
     </Resources>
   </Cost>
+    <Loot>
+    <wood op="add">2</wood>
+  </Loot>
   <Identity>
     <GenericName>Cavalry Javelineer with shield</GenericName>
     <Tooltip>+1 Pierce and +0.5 Crush resistance but +10 wood cost</Tooltip>

@@ -18,7 +18,7 @@
     <Identity>
     <Civ>spart</Civ>
     <Lang>greek</Lang>
-    <SelectionGroupName>units/spart/infantry_archer_b</SelectionGroupName>
+    <SelectionGroupName>units/spart/helot_stone_thrower</SelectionGroupName>
     <GenericName>Helot Stone Thrower</GenericName>
     <SpecificName>Helōtikós Sphendonḗtēs</SpecificName>
     <Icon>units/spart/helot_stone.png</Icon>
@@ -28,7 +28,7 @@
   </TrainingRestrictions>
      <Promotion>
     <Entity>units/spart/neodamodes_spearman</Entity>
-    <RequiredXp>200</RequiredXp>
+    <RequiredXp>300</RequiredXp>
   </Promotion>
   <VisualActor>
     <Actor>units/spartans/helot_slinger.xml</Actor>

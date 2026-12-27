@@ -8,7 +8,4 @@
       <wood>0</wood>
     </Resources>
   </Cost>
-  <Loot>
-    <metal>10</metal>
-  </Loot>
 </Entity>

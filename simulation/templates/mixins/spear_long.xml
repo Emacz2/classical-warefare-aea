@@ -9,6 +9,14 @@
       <RepeatTime  op="add">200</RepeatTime>
     </Melee>
   </Attack>
+    <Cost>
+    <Resources>
+      <wood op="add">5</wood>
+    </Resources>
+  </Cost>
+  <Loot>
+    <wood op="add">2</wood>
+  </Loot>
   <UnitMotion>
   <WalkSpeed op="mul">0.98</WalkSpeed>
   <Acceleration op="add">-2</Acceleration>

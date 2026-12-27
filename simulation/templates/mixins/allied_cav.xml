@@ -11,7 +11,7 @@
   </Cost>
   <Identity>
     <VisibleClasses datatype="tokens">Allied -Citizen</VisibleClasses>
-     <Tooltip>Allied cavalry 20% more train time but resource cost is converted to food (175)</Tooltip>
+     <Tooltip>Allied cavalry. Requires 20% more training time and costs 175 food exclusively. Cannot gather resources.</Tooltip>
   </Identity>
   <ResourceGatherer disable=""/>
 </Entity>

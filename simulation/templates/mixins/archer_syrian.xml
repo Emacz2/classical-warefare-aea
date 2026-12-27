@@ -26,6 +26,6 @@
     <GenericName>Syrian Archer</GenericName>
     <SpecificName>Toxótēs Syrías</SpecificName>
     <Icon>units/sele/infantry_archer.png</Icon>
-    <Tooltip>Syrians highly sought after mercenaries; 10% more pierce dmg, +1 Hack and +1.5 pierce resistance</Tooltip>
+<Tooltip>Professional Syrian archers deal 10% more Pierce damage and gain +1 Hack and +1.5 Pierce resistance. They move 5% slower and require 10% more training time.</Tooltip>
   </Identity>
 </Entity>

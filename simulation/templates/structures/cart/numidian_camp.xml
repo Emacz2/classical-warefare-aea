@@ -39,6 +39,7 @@
     </Entities>
   </Trainer>
   <VisualActor>
-    <Actor>structures/carthaginians/embassy_italic.xml</Actor>
+    <Actor>structures/mercenaries/camp_nuba.xml</Actor>
+    <FoundationActor>structures/fndn_8x8.xml</FoundationActor>
   </VisualActor>
 </Entity>

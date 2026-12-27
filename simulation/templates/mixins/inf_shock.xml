@@ -17,11 +17,14 @@
     <Acceleration op="mul">1.15</Acceleration>
     <RunMultiplier op="mul">1.1</RunMultiplier>
   </UnitMotion>
+  <Loot>
+      <xp op="add">5</xp>
+  </Loot>
   <Identity>
    <Classes datatype="tokens">Charge</Classes>
    <VisibleClasses datatype="tokens">Shock</VisibleClasses>
     <GenericName>Shock Soldier</GenericName>
-    <Tooltip>A shock assault. Charges (15% faster acceleration and 10% faster Run) into combat and gains an initial combat advantage (+10% attack speed for 5 seconds) representing the violence of the opening assault but temporarily loses 1 Pierce resistance.</Tooltip>
+    <Tooltip>Shock infantry charges from 12.5 to 20 meters away, reducing attack repeat time by 10% for the first 5 seconds of combat. Gains 15% greater acceleration and a 10% higher run multiplier, but loses 1 Pierce resistance while charging.</Tooltip>
   </Identity>
 </Entity>
 

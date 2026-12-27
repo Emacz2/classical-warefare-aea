@@ -17,7 +17,7 @@
   <Identity>
     <Civ>rome</Civ>
     <Lang>latin</Lang>
-    <SelectionGroupName>units/rome/infantry_spearman_levy</SelectionGroupName>
+    <SelectionGroupName>units/rome/infantry_spearman_conscript</SelectionGroupName>
     <GenericName>Levy Spearman</GenericName>
     <SpecificName>Rorārius</SpecificName>
     <Icon>units/rome/infantry_spearman_conscript.png</Icon>

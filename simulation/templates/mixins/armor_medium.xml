@@ -14,6 +14,9 @@
       <food op="add">10</food>
     </Resources>
   </Cost>
+   <Loot>
+    <metal op="add">2</metal>
+  </Loot>
  <Identity>
     <GenericName>Medium Armor</GenericName>
     <Tooltip>+1.5 Hack and +1 Crush/Pierce resistance but -3% walk speed and +10 food cost</Tooltip>

@@ -25,7 +25,11 @@
     <Undeletable>false</Undeletable>
   </Identity>
   <Loot>
-    <xp>15</xp>
+    <xp>20</xp>
+    <food>0</food>
+    <wood>0</wood>
+    <stone>0</stone>
+    <metal>0</metal>
   </Loot>
   <Sound>
     <SoundGroups>

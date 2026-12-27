@@ -28,8 +28,10 @@
       <RepeatTime op="add">250</RepeatTime>
     </Melee>
   </Attack>
-
-
+  <Loot>
+    <xp op="add">10</xp>
+    <metal op="add">15</metal>
+  </Loot>
   <Identity>
     <GenericName>Cataphract Cavalry</GenericName>
     <Classes datatype="tokens">Charge</Classes>

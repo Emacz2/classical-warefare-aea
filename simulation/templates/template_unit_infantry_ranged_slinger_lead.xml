@@ -27,6 +27,9 @@
       <metal>20</metal>
     </Resources>
   </Cost>
+    <Loot>
+    <metal op="add">5</metal>
+  </Loot>
   <Identity>
     <VisibleClasses datatype="tokens">Slinger</VisibleClasses>
     <GenericName>Slinger</GenericName>

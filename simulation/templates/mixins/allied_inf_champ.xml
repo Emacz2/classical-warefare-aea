@@ -11,7 +11,7 @@
   </Cost>
   <Identity>
     <VisibleClasses datatype="tokens">Allied</VisibleClasses>
-    <Tooltip>Allied troops 20% more train time but all resource cost converted to food (225)</Tooltip>
+    <Tooltip>Allied champion infantry. Requires 20% more training time and costs 225 food exclusively.</Tooltip>
   </Identity>
   <ResourceGatherer disable=""/>
 </Entity>

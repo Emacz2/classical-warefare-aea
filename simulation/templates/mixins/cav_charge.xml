@@ -16,6 +16,6 @@
   <Identity>
    <Classes datatype="tokens">Charge</Classes>
    <VisibleClasses datatype="tokens">Charge</VisibleClasses>
-    <Tooltip>Rapidly advances (25% faster acceleration and 15% faster run) into combat when engaging from range but is temporarily more vulnerable to missile fire (-2 pierce Resistance.)</Tooltip>
+    <Tooltip>Charges into combat when engaging enemies from 15 to 25 meters away. Gains 25% greater acceleration and a 15% higher run multiplier, but loses 2 Pierce resistance while charging.</Tooltip>
   </Identity>
 </Entity>

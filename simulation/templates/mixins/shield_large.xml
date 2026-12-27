@@ -22,6 +22,9 @@
     <UnitMotion>
     <WalkSpeed op="mul">0.97</WalkSpeed>
   </UnitMotion>
+    <Loot>
+    <wood op="add">5</wood>
+  </Loot>
  <Identity>
     <GenericName>Large Oval Shield</GenericName>
     <Tooltip>+4 Pierce, +2 Hack and +1.5 Crush resistance but +15 wood cost, -3% walk speed and +100 ms melee repeat time</Tooltip>

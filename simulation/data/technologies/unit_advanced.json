@@ -75,6 +75,16 @@
 			"value": "Heal/Health",
 			"add": 5,
 			"affects": "Healer"
+		},
+				{
+			"value": "Loot/xp",
+			"add": 10,
+			"affects": "!Healer"
+		},
+		{
+			"value": "Loot/xp",
+			"add": 5,
+			"affects": "Healer"
 		}
 	],
 	"affects": [
