@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <Entity>
-   <Resistance>
+  <Cost>
+    <Resources>
+      <food op="add">-10</food>
+    </Resources>
+  </Cost>
+  <Resistance>
     <Entity>
       <Damage>
-      <Crush op="add">1.5</Crush>
-      <Hack op="add">1.5</Hack>
-      <Pierce op="add">1.5</Pierce>
+        <Crush op="add">1.5</Crush>
+        <Hack op="add">1.5</Hack>
+        <Pierce op="add">2</Pierce>
       </Damage>
     </Entity>
   </Resistance>
@@ -15,7 +20,7 @@
  <Identity>
     <GenericName>Light Cavalry</GenericName>
      <VisibleClasses datatype="tokens">Light Cavalry</VisibleClasses>
-    <Tooltip>Light cavalry. Gains +1.5 Hack, Pierce and Crush resistance. Base walking speed is 75% faster than a standard unit, with 25% greater acceleration.</Tooltip>
+  <Tooltip>Lightly equipped cavalry. +1.5 Hack, +2 Pierce and +1.5 Crush resistance, +75% walk speed and +25% acceleration. Costs 10 less food.</Tooltip>
   </Identity>
    <UnitMotion>
     <WalkSpeed op="mul">1.75</WalkSpeed>

@@ -19,14 +19,12 @@
       <RestrictedClasses datatype="tokens">!Domestic</RestrictedClasses>
     </Slaughter>
   </Attack>
-<Cost>
-  <BuildTime>20</BuildTime>
-  <Resources>
-    <food>145</food>
-    <wood>0</wood>
-    <metal>0</metal>
-  </Resources>
-</Cost>
+  <Cost>
+    <BuildTime>20</BuildTime>
+    <Resources>
+      <food>150</food>
+    </Resources>
+  </Cost>
   <Health>
     <Max>150</Max>
   </Health>

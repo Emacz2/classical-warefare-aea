@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Entity parent="roman|inf_shock|shield_heavy|armor_heavy|sword_short|helmet_protected|template_unit_champion_infantry_swordsman">
+<Entity parent="legionary_champion|roman|inf_shock|shield_heavy|armor_heavy|sword_short|helmet_protected|template_unit_champion_infantry_swordsman">
   <Identity>
     <GenericName>Champion Swordsman</GenericName>
     <SpecificName>Evocati</SpecificName>
@@ -10,6 +10,18 @@
       <Techs datatype="tokens">roman_reforms</Techs>
     </Requirements>
   </Identity>
+    <Upgrade>
+    <Centurion>
+      <Entity>units/rome/champion_infantry_swordsman_centurion</Entity>
+      <Tooltip>Promote this veteran Evocatus to Centurion, granting leadership bonuses to nearby infantry.</Tooltip>
+      <Cost>
+        <food>75</food>
+        <metal>50</metal>
+      </Cost>
+      <Variant>upgrading</Variant>
+      <Time>12</Time>
+    </Centurion>
+  </Upgrade>
   <Promotion>
     <Entity>units/rome/champion_infantry_swordsman_evocati_II</Entity>
     <RequiredXp>250</RequiredXp>

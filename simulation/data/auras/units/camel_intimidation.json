@@ -1,0 +1,18 @@
+{
+  "type": "range",
+  "radius": 15,
+  "affects": ["Cavalry !Camel !Elephant", "Chariot !Camel !Elephant"],
+  "affectedPlayers": ["Enemy"],
+  "modifications": [
+    { "value": "UnitMotion/WalkSpeed", "multiply": 0.9 },
+    { "value": "UnitMotion/Acceleration", "multiply": 0.8 },
+    { "value": "Attack/Melee/RepeatTime", "multiply": 1.1 },
+    { "value": "Attack/Ranged/RepeatTime", "multiply": 1.1 }
+  ],
+  "auraName": "Camel Intimidation",
+  "showDescription": 1,
+  "auraDescription": "Camels unsettle nearby enemy horses. Enemy horse cavalry and chariots within 15 m move 10% slower, accelerate 20% slower and take 10% longer between attacks. Does not stack.",
+  "overlayIcon": "art/textures/ui/session/auras/speed_bonus.png",
+  "stackable": false
+}
+

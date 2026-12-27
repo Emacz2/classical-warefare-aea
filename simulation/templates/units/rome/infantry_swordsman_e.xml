@@ -4,16 +4,16 @@
     <Rank>Elite</Rank>
     <SpecificName>Prīnceps</SpecificName>
   </Identity>
-  <Upgrade>
+   <Upgrade>
     <Centurion>
       <Entity>units/rome/champion_infantry_swordsman_centurion</Entity>
-      <Tooltip>Give this combat veteran the rank of Centurion.</Tooltip>
+      <Tooltip>Promote this veteran soldier to Centurion, granting leadership bonuses to nearby infantry.</Tooltip>
       <Cost>
         <food>100</food>
-        <metal>50</metal>
+        <metal>75</metal>
       </Cost>
       <Variant>upgrading</Variant>
-      <Time>12</Time>
+      <Time>15</Time>
     </Centurion>
   </Upgrade>
   <Promotion>

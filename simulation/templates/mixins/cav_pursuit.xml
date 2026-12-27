@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <Entity>
-<Cost>
+  <Cost>
     <BuildTime op="mul">0.9</BuildTime>
     <Resources>
-      <wood op="add">-25</wood>
+      <food op="add">-25</food>
     </Resources>
   </Cost>
 <Attack>
@@ -16,7 +16,7 @@
    <Bonuses>
         <BonusCavMelee>
           <Classes>Cavalry</Classes>
-          <Multiplier>2</Multiplier>
+          <Multiplier>2.5</Multiplier>
         </BonusCavMelee>
       </Bonuses>
       <PrepareTime>0</PrepareTime>
@@ -33,7 +33,7 @@
  <Identity>
     <GenericName>Pursuit Cavalry</GenericName>
      <VisibleClasses datatype="tokens">Pursuit Cavalry</VisibleClasses>
-   <Tooltip>Exceptionally mobile cavalry specializing in scouting and pursuing enemy cavalry. Deals double damage against cavalry but has reduced base damage and minimal armor. Requires 10% less training time and costs 25 less wood.</Tooltip>
+       <Tooltip>Fast, lightly protected cavalry specializing in scouting and pursuing enemy cavalry. Deals 2.5× damage against cavalry and attacks without preparation time. +80% walk speed, +30% acceleration, 10% shorter training time and 25 less food cost.</Tooltip>
   </Identity>
    <UnitMotion>
     <WalkSpeed op="mul">1.8</WalkSpeed>

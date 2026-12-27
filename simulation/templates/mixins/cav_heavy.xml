@@ -1,11 +1,17 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <Entity>
-    <Resistance>
+  <Cost>
+    <Resources>
+      <food op="add">10</food>
+      <metal op="add">25</metal>
+    </Resources>
+  </Cost>
+  <Resistance>
     <Entity>
       <Damage>
-      <Crush op="add">3.5</Crush>
-      <Hack op="add">4.5</Hack>
-      <Pierce op="add">4</Pierce>
+        <Crush op="add">4.5</Crush>
+        <Hack op="add">6</Hack>
+        <Pierce op="add">5.5</Pierce>
       </Damage>
     </Entity>
   </Resistance>
@@ -22,6 +28,6 @@
  <Identity>
     <GenericName>Heavily Armored Cavalry</GenericName>
      <VisibleClasses datatype="tokens">Heavy Cavalry</VisibleClasses>
-   <Tooltip>Heavily armored cavalry. Gains +4.5 Hack, +4 Pierce and +3.5 Crush resistance. Base walking speed is 45% faster than a standard unit.</Tooltip>
+    <Tooltip>Heavily armored cavalry. +6 Hack, +5.5 Pierce and +4.5 Crush resistance, +45% walk speed and +55% run multiplier. Costs 10 additional food and 25 additional metal.</Tooltip>
   </Identity>
 </Entity>

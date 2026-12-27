@@ -17,12 +17,16 @@
     <GenericName>Roman Centurion Swordsman</GenericName>
     <SpecificName>Centuriō</SpecificName>
     <Icon>units/rome/champion_infantry_centurion.png</Icon>
-    <Tooltip>Centurions may be promoted from elite melee citizen infantry, and train from the Fortress after Marian Reforms.</Tooltip>
+     <Tooltip>Centurions may be promoted from Principes, Triarii, Legionaries, First Cohort Legionaries, Evocati and Principales, or trained directly at the Fortress after Augustus' Reforms. More experienced soldiers require fewer resources and less time to promote.</Tooltip>
     <VisibleClasses datatype="tokens">Centurion</VisibleClasses>
     <Requirements>
       <Techs datatype="tokens">roman_reforms</Techs>
     </Requirements>
   </Identity>
+    <Loot>
+    <xp op="add">20</xp>
+    <metal op="add">5</metal>
+  </Loot>
   <TrainingRestrictions>
     <Category>Centurion</Category>
   </TrainingRestrictions>

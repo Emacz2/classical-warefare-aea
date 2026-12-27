@@ -28,6 +28,6 @@
   <Identity>
     <GenericName>Cavalry Raider</GenericName>
     <VisibleClasses datatype="tokens">Raider</VisibleClasses>
-    <Tooltip>Raiders deal 25% more damage to support units and gain +0.5 capture attack.</Tooltip>
+       <Tooltip>Raiders deal 25% more damage to support units, gain +0.5 capture strength and collect 25% additional resource loot from defeated enemies.</Tooltip>
   </Identity>
 </Entity>

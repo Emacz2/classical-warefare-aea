@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <Entity>
-    <Resistance>
+  <Cost>
+    <Resources>
+      <metal op="add">10</metal>
+    </Resources>
+  </Cost>
+     <Resistance>
     <Entity>
       <Damage>
-      <Crush op="add">2</Crush>
-      <Hack op="add">3</Hack>
-      <Pierce op="add">2.5</Pierce>
+        <Crush op="add">2.5</Crush>
+        <Hack op="add">4</Hack>
+        <Pierce op="add">3.5</Pierce>
       </Damage>
     </Entity>
   </Resistance>
@@ -23,6 +28,6 @@
  <Identity>
     <GenericName>Medium Armored Cavalry</GenericName>
      <VisibleClasses datatype="tokens">Medium Cavalry</VisibleClasses>
-    <Tooltip>Medium armored cavalry. Gains +3 Hack, +2.5 Pierce and +2 Crush resistance. Base walking speed is 60% faster than a standard unit, with 15% greater acceleration.</Tooltip>
+     <Tooltip>Moderately armored cavalry. +4 Hack, +3.5 Pierce and +2.5 Crush resistance, +60% walk speed and +15% acceleration. Costs 10 additional metal.</Tooltip>
   </Identity>
 </Entity>

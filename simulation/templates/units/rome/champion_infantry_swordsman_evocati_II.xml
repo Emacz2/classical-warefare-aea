@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Entity parent="roman|inf_shock|shield_heavy|armor_super_heavy|sword_short|helmet_protected|template_unit_champion_infantry_swordsman">
+<Entity parent="legionary_champion|roman|inf_shock|shield_heavy|armor_super_heavy|sword_short|helmet_protected|template_unit_champion_infantry_swordsman">
     <Attack>
     <Melee>
       <Damage>
@@ -14,6 +14,18 @@
     <Rank>Elite</Rank>
     <Icon>units/rome/champion_legion_imperial.png</Icon>
   </Identity>
+    <Upgrade>
+    <Centurion>
+      <Entity>units/rome/champion_infantry_swordsman_centurion</Entity>
+      <Tooltip>Promote this experienced junior officer to Centurion, granting leadership bonuses to nearby infantry.</Tooltip>
+      <Cost>
+        <food>50</food>
+        <metal>25</metal>
+      </Cost>
+      <Variant>upgrading</Variant>
+      <Time>10</Time>
+    </Centurion>
+  </Upgrade>
    <Promotion disable=""/>
   <VisualActor>
     <Actor>units/romans/infantry_swordsman_c3.xml</Actor>

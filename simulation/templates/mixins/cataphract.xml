@@ -22,7 +22,11 @@
       <MaxRange>25</MaxRange>
     </Charge>
   </UnitAI>
-  
+    <Cost>
+    <Resources>
+      <metal op="add">25</metal>
+    </Resources>
+  </Cost>
   <Attack>
     <Melee>
       <RepeatTime op="add">250</RepeatTime>
@@ -30,11 +34,12 @@
   </Attack>
   <Loot>
     <xp op="add">10</xp>
-    <metal op="add">15</metal>
+    <metal op="add">10</metal>
   </Loot>
   <Identity>
     <GenericName>Cataphract Cavalry</GenericName>
     <Classes datatype="tokens">Charge</Classes>
+    <Tooltip>Extensively armored horse and rider. Additional +2 Hack, +2 Pierce and +2.5 Crush resistance. Powerful shock charge inflicts 30 Crush damage and 15 splash damage, but temporarily reduces Pierce resistance by 2. Walk speed reduced by 7.5% and melee attack interval increased by 0.25 seconds. Costs 25 additional metal.</Tooltip>
     <VisibleClasses datatype="tokens">Cataphract Shock</VisibleClasses>
   </Identity>
   <Resistance>

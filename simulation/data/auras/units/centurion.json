@@ -1,18 +1,21 @@
 {
 	"type": "range",
 	"radius": 30,
-	"affects": ["Soldier"],
+	"affects": ["Roman Infantry Soldier !Hero", "Auxiliary Infantry Soldier"],
 	"modifications": [
-		{ "value": "Attack/Melee/Damage/Hack", "multiply": 1.1 },
-		{ "value": "Attack/Melee/Damage/Pierce", "multiply": 1.1 },
-		{ "value": "Attack/Melee/Damage/Crush", "multiply": 1.1 },
-        { "value": "Attack/Ranged/Damage/Hack", "multiply": 1.1 },
-        { "value": "Attack/Ranged/Damage/Pierce", "multiply": 1.1 },
-        { "value": "Attack/Ranged/Damage/Crush", "multiply": 1.1 },
+		{ "value": "Attack/Melee/Damage/Hack", "multiply": 1.05 },
+		{ "value": "Attack/Melee/Damage/Pierce", "multiply": 1.05 },
+		{ "value": "Attack/Melee/Damage/Crush", "multiply": 1.05 },
+        { "value": "Attack/Ranged/Damage/Hack", "multiply": 1.05 },
+        { "value": "Attack/Ranged/Damage/Pierce", "multiply": 1.05 },
+        { "value": "Attack/Ranged/Damage/Crush", "multiply": 1.05 },
+		{ "value": "Resistance/Entity/Damage/Hack", "add": 0.5 },
+	{ "value": "Resistance/Entity/Damage/Pierce", "add": 0.5 },
 		{ "value": "Promotion/RequiredXp", "multiply": 0.75 }
 	],
 	"auraName": "Combat Leadership",
 	"showDescription": 1,
-	"auraDescription": "Soldiers +10% attack damage and −25% experience points for promotion.",
-	"overlayIcon": "art/textures/ui/session/auras/attack_bonus.png"
+	"auraDescription": "Nearby Roman and Auxiliary infantry deal 5% more damage, gain +0.5 Hack and Pierce resistance, and require 25% less experience to promote.",
+	"overlayIcon": "art/textures/ui/session/auras/attack_bonus.png",
+	"stackable": false
 }

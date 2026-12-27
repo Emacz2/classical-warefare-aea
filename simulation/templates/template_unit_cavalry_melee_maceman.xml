@@ -19,9 +19,10 @@
       <PreferredClasses datatype="tokens">!Ship</PreferredClasses>
     </Melee>
   </Attack>
-  <Cost>
+<Cost>
     <Resources>
-      <wood>50</wood>
+      <wood>15</wood>
+      <metal>15</metal>
     </Resources>
   </Cost>
   <Identity>
