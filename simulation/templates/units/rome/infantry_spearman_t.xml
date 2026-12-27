@@ -15,9 +15,7 @@
     <SpecificName>Triārius</SpecificName>
     <Icon>units/samn/spearman.png</Icon>
   </Identity>
-  <Promotion>
-    <Entity>units/rome/aux_inf_spearman</Entity>
-  </Promotion>
+<Promotion disable=""/>
   <VisualActor>
     <Actor>units/carthaginians/infantry_spearman_c_samnite.xml</Actor>
   </VisualActor>

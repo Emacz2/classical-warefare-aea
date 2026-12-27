@@ -2,6 +2,7 @@
 <Entity parent="units/rome/infantry_swordsman_a">
   <Identity>
     <Rank>Elite</Rank>
+    <SpecificName>Prīnceps</SpecificName>
   </Identity>
   <Upgrade>
     <Centurion>

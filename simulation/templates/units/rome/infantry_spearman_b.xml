@@ -21,7 +21,7 @@
     <GenericName>Roman Spearman</GenericName>
     <SpecificName>Hastātus</SpecificName>
     <Icon>units/rome/infantry_spearman.png</Icon>
-    <Tooltip>Elite rank Spearmen can be promoted to champion Centurions.</Tooltip>
+    <Tooltip>Roman citizen spearman. Effective against cavalry. Experienced spearmen can advance to Triarii.</Tooltip>
   </Identity>
   <Promotion>
     <Entity>units/rome/infantry_spearman_a</Entity>
