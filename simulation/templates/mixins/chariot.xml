@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
+<Cost>
+  <Population>2</Population>
+  <BuildTime op="add">10</BuildTime>
+  <Resources>
+    <food op="add">150</food>
+    <wood op="add">75</wood>
+    <metal op="add">20</metal>
+  </Resources>
+</Cost>
 <Entity>
   <Resistance>
     <Entity>

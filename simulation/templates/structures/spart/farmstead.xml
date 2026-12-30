@@ -6,7 +6,7 @@
     <GenericName>Helot Farmstead</GenericName>
     <Icon>structures/kleros.png</Icon>
     <VisibleClasses datatype="tokens">Farmstead</VisibleClasses>
-    <Tooltip>Agricultural estate worked by Helots. Trains male and female Helots, serves as a food dropsite and shelters up to 5 Helots. Generates 1 food every 2 seconds. Limited to 5 estates.</Tooltip>
+    <Tooltip>Agricultural estate worked by Helots. Trains male and female Helots, serves as a food dropsite and shelters up to 5 Helots. Generates 1 food every 2 seconds.  Adds 2 to population cap. Limited to 5 estates.</Tooltip>
   </Identity>
 
   <BuildRestrictions>
@@ -37,6 +37,9 @@
     units/{civ}/helot_stone_thrower
   </Entities>
   </Trainer>
+   <Population>
+    <Bonus>2</Bonus>
+  </Population>
   <GarrisonHolder>
   <Max>5</Max>
   <EjectHealth>0.1</EjectHealth>

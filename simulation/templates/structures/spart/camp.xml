@@ -18,22 +18,22 @@
     </Distance>
   </BuildRestrictions>
   <Cost>
-    <BuildTime>120</BuildTime>
+    <BuildTime>90</BuildTime>
     <Resources>
-      <wood>200</wood>
-      <stone>50</stone>
+      <wood>150</wood>
+      <stone>25</stone>
     </Resources>
   </Cost>
   <Population>
     <Bonus>5</Bonus>
   </Population>
   <Capturable>
-    <CapturePoints op="mul">1.5</CapturePoints>
+    <CapturePoints op="mul">1</CapturePoints>
     <RegenRate>8</RegenRate>
     <GarrisonRegenRate>5.5</GarrisonRegenRate>
   </Capturable>
   <GarrisonHolder>
-    <Max>20</Max>
+    <Max>10</Max>
     <EjectHealth>0.1</EjectHealth>
     <EjectClassesOnDestroy datatype="tokens">Unit</EjectClassesOnDestroy>
     <List datatype="tokens">Perioikoi HelotM Skirítēs</List>
@@ -41,7 +41,7 @@
     <LoadingRange>6</LoadingRange>
   </GarrisonHolder>
   <Health>
-    <Max>1500</Max>
+    <Max>1000</Max>
     <SpawnEntityOnDeath>decay|rubble/rubble_rome_sb</SpawnEntityOnDeath>
   </Health>
   <Upgrade>
@@ -67,9 +67,9 @@
   <Resistance>
     <Entity>
       <Damage>
-        <Hack>10</Hack>
-        <Pierce>20</Pierce>
-        <Crush>5</Crush>
+        <Hack>7.5</Hack>
+        <Pierce>15</Pierce>
+        <Crush>2.5</Crush>
       </Damage>
     </Entity>
   </Resistance>
@@ -82,7 +82,7 @@
     </Entities>
   </Trainer>
   <Vision>
-    <Range>75</Range>
+    <Range>60</Range>
   </Vision>
   <Footprint>
     <Square width="37.0" depth="42.0"/>

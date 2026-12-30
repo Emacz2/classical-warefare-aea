@@ -1,21 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Entity parent="spartan|hoplite|shield_heavy|armor_heavy|helmet_open|template_unit_champion_infantry_spearman">
-  <Cost>
-    <BuildTime>16</BuildTime>
-    <Resources>
-      <food>75</food>
-      <wood>50</wood>
-      <metal>75</metal>
-    </Resources>
-  </Cost>
-    <Attack>
-    <Melee>
-      <Damage>
-        <Hack op="mul">0.8</Hack>
-        <Pierce op="mul">0.8</Pierce>
-      </Damage>
-    </Melee>
-  </Attack>
+<Cost>
+  <BuildTime op="mul">0.8</BuildTime>
+  <Resources>
+    <food op="add">-25</food>
+    <metal op="add">-10</metal>
+  </Resources>
+</Cost>
+
+<Attack>
+  <Melee>
+    <RepeatTime op="add">350</RepeatTime>
+  </Melee>
+</Attack>
   <Identity>
     <Civ>spart</Civ>
     <Lang>greek</Lang>
@@ -27,7 +24,7 @@
   </Identity>
   <Promotion>
     <Entity>units/spart/champion_infantry_spear_a</Entity>
-    <RequiredXp>600</RequiredXp>
+    <RequiredXp>400</RequiredXp>
   </Promotion>
   <VisualActor>
     <Actor>units/spartans/champion_infantry_spear_b</Actor>

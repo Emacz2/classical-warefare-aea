@@ -4,11 +4,10 @@
     units/ram_garrison
   </Auras>
   <Cost>
-    <BuildTime>20</BuildTime>
+    <BuildTime>25</BuildTime>
     <Resources>
-      <food>100</food>
-      <wood>50</wood>
-      <metal>100</metal>
+      <food>125</food>
+      <metal>25</metal>
     </Resources>
   </Cost>
    <Health>
@@ -16,6 +15,7 @@
   </Health>
   <Loot>
     <xp>80</xp>
+    <metal>5</metal>
   </Loot>
   <Identity>
     <VisibleClasses datatype="tokens">Infantry</VisibleClasses>

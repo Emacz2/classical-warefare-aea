@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Entity parent="inf_brace_spear|template_unit_champion_infantry_melee">
+<Cost>
+  <Resources>
+    <wood op="add">30</wood>
+  </Resources>
+</Cost>
   <Attack>
     <Melee>
       <AttackName>Spear</AttackName>

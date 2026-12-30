@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Entity parent="template_unit_champion_cavalry_melee">
+<Cost>
+  <Resources>
+    <wood op="add">35</wood>
+  </Resources>
+</Cost>
   <Attack>
     <Melee>
       <AttackName>Spear</AttackName>
@@ -10,7 +15,7 @@
       <MaxRange>5</MaxRange>
       <MinRange>1</MinRange>
       <PrepareTime>750</PrepareTime>
-      <RepeatTime>2500</RepeatTime>
+      <RepeatTime>2600</RepeatTime>
       <Bonuses>
         <BonusCavMelee>
           <Classes>Cavalry</Classes>

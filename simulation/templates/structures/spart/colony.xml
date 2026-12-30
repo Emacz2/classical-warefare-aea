@@ -10,7 +10,7 @@
   </BuildRestrictions>
   <Identity>
     <Civ>spart</Civ>
-    <GenericName>Perioikoi Settlement</GenericName>
+    <GenericName>Perioikoi Village</GenericName>
     <Classes datatype="tokens">PerioikoiTown</Classes>
     <VisibleClasses datatype="tokens">Town</VisibleClasses>
     <Tooltip>Train Advanced Perioikoi Hoplites, Neodamodes, Thracian mercenaries, and Helot skirmishers. Veteran settlements develop into upgraded Perioikoi Settlements.</Tooltip>
@@ -26,6 +26,7 @@
       units/{civ}/merc_thracian_peltast_a
       units/{civ}/helot_javelineer
       units/{civ}/helot_stone_thrower
+      units/{civ}/support_female_helot
     </Entities>
   </Trainer>
   <Promotion>

@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <Entity>
+  <Builder>
+    <Rate op="mul">1.10</Rate>
+  </Builder>
   <Identity>
     <VisibleClasses datatype="tokens">Perioikoi -Citizen</VisibleClasses>
-    <Tooltip>Perioikoi were free non citizen that were an important backbone in Sparta's military.</Tooltip>
+    <Tooltip>Free inhabitants of communities surrounding Sparta. Perioikoi serve as hoplites, construct and repair buildings 10% faster, and increase the male Helot limit by 1. Can use the Phalanx formation.</Tooltip>
   </Identity>
 </Entity>

@@ -10,7 +10,7 @@
       <MaxRange>5</MaxRange>
       <MinRange>1</MinRange>
       <PrepareTime>750</PrepareTime>
-      <RepeatTime>2500</RepeatTime>
+      <RepeatTime>2600</RepeatTime>
       <Bonuses>
         <BonusCavMelee>
           <Classes>Cavalry</Classes>

@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Entity parent="template_unit_champion_cavalry_melee">
+<Cost>
+  <Resources>
+    <wood op="add">10</wood>
+    <metal op="add">30</metal>
+  </Resources>
+</Cost>
   <Attack>
     <Melee>
       <AttackName context="Name of an attack using a double-edged sword.">Sword</AttackName>

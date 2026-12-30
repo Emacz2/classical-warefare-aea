@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Entity parent="template_unit_champion_infantry_ranged">
+<Cost>
+  <Resources>
+    <wood op="add">45</wood>
+  </Resources>
+</Cost>
   <Attack>
     <Ranged>
       <AttackName>CompositeBow</AttackName>

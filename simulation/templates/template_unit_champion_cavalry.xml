@@ -5,14 +5,13 @@
       <Capture>3.0</Capture>
     </Capture>
   </Attack>
-  <Cost>
-    <BuildTime>30</BuildTime>
-    <Resources>
-      <food>250</food>
-      <wood>100</wood>
-      <metal>100</metal>
-    </Resources>
-  </Cost>
+<Cost>
+  <BuildTime>35</BuildTime>
+  <Resources>
+    <food>250</food>
+    <metal>25</metal>
+  </Resources>
+</Cost>
     <Health>
     <Max>200</Max>
   </Health>
