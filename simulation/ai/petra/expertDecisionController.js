@@ -109,6 +109,63 @@ function expertLocalToWorld(origin, u, v, angle)
 	return [Number(origin[0]) + u * cosa + v * sina, Number(origin[1]) - u * sina + v * cosa];
 }
 
+// Separating axes of both footprints. Positions are in the simulation's X/Z plane.
+function fieldIntersects(a, aa, ah, b, ba, bh)
+{
+	const c = Math.abs(Math.cos(aa - ba));
+	const s = Math.abs(Math.sin(aa - ba));
+	const separated = (angle, h, other) => {
+		const [u, v] = expertWorldToLocal(a, b, angle);
+		return Math.abs(u) >= h.width + c * other.width + s * other.depth - 0.001 ||
+			Math.abs(v) >= h.depth + s * other.width + c * other.depth - 0.001;
+	};
+	return !separated(aa, ah, bh) && !separated(ba, bh, ah);
+}
+
+// Minimum distance between disjoint rotated rectangles occurs at a vertex and an edge.
+function fieldEdgeGap(a, aa, ah, b, ba, bh)
+{
+	if (fieldIntersects(a, aa, ah, b, ba, bh))
+		return Infinity;
+	let gap = Infinity;
+	const corners = (p, angle, h, q, otherAngle, other) => {
+		for (const x of [-h.width, h.width])
+			for (const z of [-h.depth, h.depth])
+			{
+				const [u, v] = expertWorldToLocal(q, expertLocalToWorld(p, x, z, angle), otherAngle);
+				gap = Math.min(gap, Math.hypot(Math.max(0, Math.abs(u) - other.width),
+					Math.max(0, Math.abs(v) - other.depth)));
+			}
+	};
+	corners(a, aa, ah, b, ba, bh);
+	corners(b, ba, bh, a, aa, ah);
+	return gap;
+}
+
+// Try alternate first choices, preserving the original tight layout on ties.
+// Bounded work even when a perimeter scan yields hundreds of valid points.
+function bestFieldLayout(legal, initial, limit, overlap, attempts)
+{
+	let best = initial;
+	const count = Math.min(attempts, legal.length);
+	for (let i = 0; i < count && best.length < limit; ++i)
+	{
+		const first = legal[Math.floor(i * legal.length / count)];
+		const plan = [first];
+		for (const position of legal)
+		{
+			if (plan.some(p => overlap(p, position)))
+				continue;
+			plan.push(position);
+			if (plan.length === limit)
+				break;
+		}
+		if (plan.length > best.length)
+			best = plan;
+	}
+	return best;
+}
+
 function hasClass(ent, name)
 {
 	return !!(ent && ent.hasClass && ent.hasClass(name));
@@ -217,6 +274,7 @@ export class ExpertDecisionController
 		this.placementFailureCounts = {};
 		this.activeFieldTasks = [];
 		this.pendingFieldPositions = {};
+		this.pendingFieldAngles = {};
 		// IT14.85: a Farmstead selected this frame immediately reserves its future Field
 		// district, even before the simulation materializes the Farmstead foundation.
 		// This prevents a Temple/Market/Storehouse queued in the same update from stealing
@@ -5866,8 +5924,8 @@ export class ExpertDecisionController
 			ready = true, lane = "wood-scarcity-pivot";
 		else if (barracks === 1 && fields === 5 && fieldPipeline === 5 && now >= 480 && pop >= 90 &&
 		         frame && frame.state && frame.state.food && frame.state.food.fieldCapacityKnown &&
-		         openFieldSlots === 0 && fiveFieldDeadlockAge >= 30 && coverage >= 0.85 &&
-		         this.farmsteadPlacementFailures >= 3)
+		         openFieldSlots === 0 && fiveFieldDeadlockAge >= 30 &&
+		         (coverage >= 0.85 || now >= 540))
 			ready = true, lane = "one-barracks-five-field-recovery";
 		else if (p3GeometryPhaseEscape)
 			ready = true, lane = "p3-geometry-failsafe";
@@ -8590,6 +8648,7 @@ export class ExpertDecisionController
 		this.releaseConstructionTeam(gameState, taskId);
 		this.activeFieldTasks = this.activeFieldTasks.filter(id => id !== taskId);
 		delete this.pendingFieldPositions[taskId];
+		delete this.pendingFieldAngles[taskId];
 		delete this.activeTaskBuildIntent[taskId];
 		delete this.taskStartedAt[taskId];
 		delete this.taskDiagnostics[taskId];
@@ -8779,6 +8838,7 @@ export class ExpertDecisionController
 				{
 					this.activeFieldTasks = this.activeFieldTasks.filter(id => id !== taskId);
 					delete this.pendingFieldPositions[taskId];
+					delete this.pendingFieldAngles[taskId];
 				}
 				else
 				{
@@ -12229,7 +12289,16 @@ export class ExpertDecisionController
 			}
 		return out;
 	}
-	fieldSlotsAt(gameState, farmPosition, farmsteadId, accessIndex, shared = undefined, slotLimit = undefined, maxBorderGapOverride = undefined, hubKind = "farmstead", exhaustiveSearch = false)
+	overlapsPendingField(position, angle, half)
+	{
+		for (const [task, pending] of Object.entries(this.pendingFieldPositions))
+			if (Array.isArray(pending) && fieldIntersects(position, angle, half, pending,
+			    this.pendingFieldAngles?.[task] ?? EXPERT_FARM_ANGLE, half))
+				return true;
+		return false;
+	}
+
+	fieldSlotsAt(gameState, farmPosition, farmsteadId, accessIndex, shared = undefined, slotLimit = undefined, maxBorderGapOverride = undefined, hubKind = "farmstead", exhaustiveSearch = false, probe = undefined)
 	{
 		if (!Array.isArray(farmPosition))
 			return [];
@@ -12247,8 +12316,6 @@ export class ExpertDecisionController
 				request.allowWideTangents = true;
 		}
 		const fieldGeom = shared && shared.fieldGeom || readTemplateGeometry(gameState, "field");
-		const farmGeom = shared && shared.hubGeomByKind && shared.hubGeomByKind[hubKind] ||
-			readTemplateGeometry(gameState, hubKind);
 		const ports = shared && shared.ports || createPetraPlacementPorts(gameState, "field", {
 			"HQ": this.HQ,
 			"createObstructionMap": createObstructionMap,
@@ -12264,7 +12331,7 @@ export class ExpertDecisionController
 		const spanV = Number(farmHalf.depth) + Number(fieldHalf.depth);
 		const farmAngle = Number.isFinite(Number(request.angle)) ? Number(request.angle) : EXPERT_FARM_ANGLE;
 		const maxBorderGapForEnvelope = Number.isFinite(Number(request.maxBorderGap)) ? Number(request.maxBorderGap) : 2.0;
-		const maxCenterDistance = Math.hypot(spanU + maxBorderGapForEnvelope, spanV + maxBorderGapForEnvelope) + 2;
+
 		// IT14.81: all compact Fields in a district share the Farmstead angle.  Compare
 		// them in that LOCAL frame, not world X/Z.  With Static-obstruction dimensions
 		// this matches the same tight packing a human construction command accepts.
@@ -12273,60 +12340,91 @@ export class ExpertDecisionController
 			if (!Array.isArray(a) || !Array.isArray(b))
 				return false;
 			const local = expertWorldToLocal(b, a, farmAngle);
-			const epsilon = 0.20;
+			const epsilon = 0.001;
 			return Math.abs(local[0]) < 2 * Number(fieldHalf.width) - epsilon &&
 				Math.abs(local[1]) < 2 * Number(fieldHalf.depth) - epsilon;
 		};
 		// Built Fields and real foundations are already represented in Petra's live
 		// obstruction map. Only unmaterialized pending slots need a manual conflict guard.
-		const blockedPositions = Object.values(this.pendingFieldPositions).filter(Array.isArray);
+		const hasPending = Object.keys(this.pendingFieldPositions).length > 0;
 		const now = Number(gameState.ai.elapsedTime) || 0;
 		this.failedFieldPositions = (this.failedFieldPositions || []).filter(item => item && Array.isArray(item.position) && Number(item.until) > now);
 		const failedPositions = this.failedFieldPositions.filter(item => !Number.isFinite(Number(item.farmsteadId)) || Number(item.farmsteadId) === Number(farmsteadId)).map(item => item.position);
 		const selected = [];
-		const maximumSlots = Math.max(1, Math.floor(Number(slotLimit) || policy.fieldsPerFarmstead));
-		for (const candidate of candidates)
+		const legal = [];
+		const limit = Math.max(1, Math.floor(Number(slotLimit) || policy.fieldsPerFarmstead));
+		const reject = reason => {
+			if (probe)
+				probe[reason] = (probe[reason] || 0) + 1;
+			return false;
+		};
+		const accept = (position, intent) => {
+			if (hasPending && this.overlapsPendingField(position, intent.angle, fieldHalf))
+				return reject("pending");
+			if (failedPositions.some(pos => SquareVectorDistance(position, pos) < 9))
+				return reject("cooldown");
+			if (!ports.snapToLegalPosition(position, intent))
+				return reject("obstruction");
+			if (this.HQ.territoryMap.getOwner(position) !== PlayerID)
+				return reject("territory");
+			if (gameState.ai.accessibility.getAccessValue(position) !== accessIndex)
+				return reject("access");
+			if (ports.isDangerous && ports.isDangerous(position, fieldGeom.radius, intent))
+				return reject("danger");
+			return true;
+		};
+		for (const position of candidates)
 		{
-			const snapped = ports.snapToLegalPosition(candidate, request);
-			if (!snapped || !Array.isArray(snapped) || snapped.length < 2)
+			if (!accept(position, request))
 				continue;
-			const position = [Number(snapped[0]), Number(snapped[1])];
-			if (!position.every(Number.isFinite))
+			const [u, v] = expertWorldToLocal(farmPosition, position, farmAngle);
+			const dx = Math.abs(u) - spanU, dz = Math.abs(v) - spanV;
+			if ((dx < -0.001 && dz < -0.001) ||
+			    Math.hypot(Math.max(0, dx), Math.max(0, dz)) > maxBorderGapForEnvelope + 0.001)
+			{
+				reject("spacing");
 				continue;
-			if (this.HQ.territoryMap.getOwner(position) !== PlayerID ||
-			    gameState.ai.accessibility.getAccessValue(position) !== accessIndex)
-				continue;
-			if (ports.isDangerous && ports.isDangerous(position, fieldGeom.radius, request))
-				continue;
-			const centerDistance = Math.sqrt(SquareVectorDistance(position, farmPosition));
-			if (centerDistance > maxCenterDistance)
-				continue;
-			// A legal Field must be OUTSIDE the Farmstead rectangle on at least one axis,
-			// while remaining within the requested edge gap. This exact test is essential
-			// when scoring a not-yet-built Farmstead: its obstruction is not on Petra's map
-			// yet, so the engine cannot reject an overlapping phantom Field for us.
-			const local = expertWorldToLocal(farmPosition, position, farmAngle);
-			const du = Math.abs(local[0]);
-			const dv = Math.abs(local[1]);
-			const farmOverlapTolerance = 0.20;
-			if (du < spanU - farmOverlapTolerance && dv < spanV - farmOverlapTolerance)
-				continue;
-			const gapU = Math.max(0, du - spanU);
-			const gapV = Math.max(0, dv - spanV);
-			const maxBorderGap = Number.isFinite(Number(request.maxBorderGap)) ? Number(request.maxBorderGap) : 0.80;
-			if (Math.hypot(gapU, gapV) > maxBorderGap)
-				continue;
-			if (blockedPositions.some(pos => footprintOverlap(position, pos)))
-				continue;
-			if (failedPositions.some(pos => SquareVectorDistance(position, pos) < 3*3))
-				continue;
-			if (selected.some(pos => footprintOverlap(position, pos)))
-				continue;
-			selected.push(position);
-			if (selected.length >= maximumSlots)
-				break;
+			}
+			legal.push(position);
+			if (!selected.some(p => footprintOverlap(position, p)))
+				selected.push(position);
+			if (selected.length === limit)
+				return selected;
 		}
-		return selected;
+		const layout = bestFieldLayout(legal, selected, limit, footprintOverlap, farmsteadId < 0 ? 5 : 20);
+		if (layout.length || !probe || farmsteadId < 0)
+			return layout;
+
+		// Only a built farmstead with no compact option gets a wider search.
+		// Return one exact angle at a time, then re-evaluate after reservation.
+		for (const gap of [0.5, 2, 3, 4, 5, 6])
+			for (const turn of [0, Math.PI / 8, -Math.PI / 8, Math.PI / 4])
+			{
+				if (!turn && gap <= 2)
+					continue;
+				const intent = { ...request, angle: farmAngle + turn };
+				const c = Math.abs(Math.cos(turn)), s = Math.abs(Math.sin(turn));
+				const x = farmHalf.width + fieldHalf.width * c + fieldHalf.depth * s;
+				const z = farmHalf.depth + fieldHalf.depth * c + fieldHalf.width * s;
+				for (const sign of [1, -1])
+					for (const fraction of [0, 0.5, -0.5, 1, -1, 0.25, -0.25, 0.75, -0.75])
+						for (const [u, v] of [[sign * (x + gap), fraction * z], [fraction * x, sign * (z + gap)]])
+						{
+							const pos = expertLocalToWorld(farmPosition, u, v, farmAngle);
+							if (!accept(pos, intent))
+								continue;
+							const distance = fieldEdgeGap(farmPosition, farmAngle, farmHalf, pos, intent.angle, fieldHalf);
+							if (distance > 6.001)
+							{
+								reject("spacing");
+								continue;
+							}
+							probe.angle = intent.angle;
+							probe.gap = distance;
+							return [pos];
+						}
+			}
+		return [];
 	}
 
 	geometricFieldPackingSlotsAt(gameState, farmPosition, farmsteadId, accessIndex, hubKind = "farmstead")
@@ -12349,6 +12447,13 @@ export class ExpertDecisionController
 	farmCapacitySnapshot(gameState, accessIndex)
 	{
 		const policy = mergePolicy();
+		// An update can ask several times. Reuse the snapshot only within this
+		// simulation turn and invalidate immediately on reservations or retries.
+		const turn = gameState.ai.playedTurn;
+		const key = Number.isFinite(turn) ? JSON.stringify([turn, accessIndex, this.pendingFieldPositions,
+			this.pendingFieldAngles, this.failedFieldPositions]) : undefined;
+		if (key && this.fieldScanCache?.key === key)
+			return this.fieldScanCache.value;
 		const farms = this.builtByClass(gameState, "Farmstead");
 		// IT14.46: fields belong to farmsteads. Markets may accept food, but treating them
 		// as farm hubs created isolated fields with no coherent permanent-food district.
@@ -12418,18 +12523,31 @@ export class ExpertDecisionController
 			let idealSlots = remainingTarget > 0 ? this.fieldSlotsAt(gameState, farm.position(), farm.id(), accessIndex, shared,
 				remainingTarget, touchGap, hubKind, false) : [];
 			let slots = idealSlots;
+			const probe = {};
 			// IT14.79: before declaring an EXISTING Farmstead full, run the dense local
 			// perimeter probe. This is deliberately separate from new-hub scoring: a built
 			// dropsite may have a non-pretty but perfectly legal fourth Field that a human
 			// would use, and we should use it before buying another Farmstead.
-			if (remainingTarget > idealSlots.length)
+			if ((remainingTarget > idealSlots.length && builtFieldCount + idealSlots.length < policy.fieldsPerFarmstead) ||
+			    (remainingTarget > 0 && !idealSlots.length))
 			{
 				const exhaustiveSlots = this.fieldSlotsAt(gameState, farm.position(), farm.id(), accessIndex, shared,
-					remainingTarget, touchGap, hubKind, true);
+					remainingTarget, touchGap, hubKind, true, probe);
 				if (exhaustiveSlots.length > slots.length)
 					slots = exhaustiveSlots;
 			}
-			const fieldGapLimit = touchGap;
+			const fieldGapLimit = probe.angle === undefined ? touchGap : 6;
+			if (remainingTarget && (!slots.length || probe.angle !== undefined))
+			{
+				this.fieldReportAt = this.fieldReportAt || {};
+				const now = gameState.ai.elapsedTime;
+				if (now - (this.fieldReportAt[farm.id()] ?? -99999) >= 45)
+				{
+					this.fieldReportAt[farm.id()] = now;
+					aiWarn("[EXPERT-FIELD] hub=" + farm.id() + " built=" + builtFieldCount +
+						" open=" + slots.length + " probe=" + JSON.stringify(probe));
+				}
+			}
 			let homeDemand = 0;
 			if (hubKind === "farmstead")
 				for (const worker of gameState.getOwnUnits().values())
@@ -12443,20 +12561,23 @@ export class ExpertDecisionController
 						++homeDemand;
 				}
 			const geometricPackingSlots = this.geometricFieldPackingSlotsAt(gameState, farm.position(), farm.id(), accessIndex, hubKind);
-			hubs.push({ "farm": farm, "hubKind": hubKind, "slots": slots, "builtFieldCount": builtFieldCount, fieldGapLimit, homeDemand,
+			hubs.push({ "farm": farm, "hubKind": hubKind, "slots": slots, "builtFieldCount": builtFieldCount, fieldGapLimit, fieldAngle: probe.angle, homeDemand,
 				"idealSlotCount": idealSlots.length, "exhaustiveSlotCount": slots.length,
 				"geometricPackingSlotCount": geometricPackingSlots.length });
 			openFieldSlots += slots.length;
 			if (!slots.length)
 				maxSaturatedHubFields = Math.max(maxSaturatedHubFields, builtFieldCount);
 		}
-		return {
+		const value = {
 			"known": true,
 			"supportedFieldSlots": committedFields + openFieldSlots,
 			"openFieldSlots": openFieldSlots,
 			"maxSaturatedHubFields": maxSaturatedHubFields,
 			"hubs": hubs
 		};
+		if (key)
+			this.fieldScanCache = { key, value };
+		return value;
 	}
 
 	farmsteadForNextField(gameState, accessIndex, offset = 0, requiredFarmsteadId = undefined)
@@ -12895,15 +13016,14 @@ export class ExpertDecisionController
 						"angleCount": branchRecovery >= 3 ? 72 : 48, "templateRadius": geometry.radius
 					}));
 				const naturalPolicy = mergePolicy();
-				const naturalExpansionFieldSlots = Math.max(0, Number(naturalPolicy.minimumNaturalExpansionFieldSlots) || 0);
+				const naturalExpansionFieldSlots = Math.max(1, Number(naturalPolicy.minimumNaturalExpansionFieldSlots) || 1);
 				request = {
 					kind, "candidates": candidates, "templateRadius": geometry.radius,
 					"pathSources": this.foodPathSources(gameState, sourceIds),
 					"naturalExpansionFood": true,
 					"resourceServiceFood": action.role === "resource_service_food",
-					// Genuine natural-food Farmsteads are dropsites first. Prefer useful future
-					// Field geometry, but NEVER reject a good 400+ food district solely because
-					// three hard-touch Field slots cannot be proven at the dropsite.
+					// Require real field space before buying another berry dropsite.
+					"minimumLiveFieldSlots": branchRecovery >= 2 ? 1 : 2,
 					"minimumFieldSlots": naturalExpansionFieldSlots,
 					"preferredFieldSlots": Math.max(1, Number(naturalPolicy.preferredNaturalExpansionFieldSlots) || 3)
 				};
@@ -12927,7 +13047,7 @@ export class ExpertDecisionController
 				// zero live slots; the permanent-hub deadlock escape below then guarantees
 				// that such a constrained opening cannot poison the rest of the game.
 				const openingLiveMinimum = placementFailures >= 4 ? 0 : 1;
-				const openingLivePreferred = placementFailures >= 3 ? 1 : 2;
+				const openingLivePreferred = 3;
 				request = {
 					kind,
 					anchor,
@@ -13259,9 +13379,7 @@ export class ExpertDecisionController
 				"farmsteadId": hub.farm.id(),
 				"foodHubId": hub.farm.id(),
 				"foodHubKind": hubKind,
-				// Critical IT14.81 fix: do not let the fixed-construction adapter fall back
-				// to a different Field angle.  The field uses the Farmstead's exact angle.
-				"angle": fieldIntent.angle,
+				"angle": hub.fieldAngle ?? fieldIntent.angle,
 				"anchorAngle": fieldIntent.anchorAngle,
 				"templateRadius": geometry.radius,
 				"maxBorderGap": Number.isFinite(Number(hub.fieldGapLimit)) ? Number(hub.fieldGapLimit) : fieldIntent.maxBorderGap
@@ -14154,32 +14272,11 @@ export class ExpertDecisionController
 				const farmHalf = farmGeom.halfExtents || { "width": farmGeom.radius, "depth": farmGeom.radius };
 				const fieldHalf = fieldGeom.halfExtents || { "width": fieldGeom.radius, "depth": fieldGeom.radius };
 				const farmAngle = farmstead.angle && Number.isFinite(Number(farmstead.angle())) ? Number(farmstead.angle()) :
-					(Number.isFinite(Number(request && request.angle)) ? Number(request.angle) : EXPERT_FARM_ANGLE);
-				const local = expertWorldToLocal(farmstead.position(), position, farmAngle);
-				const du = Math.abs(local[0]);
-				const dv = Math.abs(local[1]);
-				const spanU = Number(farmHalf.width) + Number(fieldHalf.width);
-				const spanV = Number(farmHalf.depth) + Number(fieldHalf.depth);
-				// Exact rotated-rectangle adjacency in the Farmstead local frame.
-				if (du < spanU - 0.20 && dv < spanV - 0.20)
+					(request.anchorAngle ?? EXPERT_FARM_ANGLE);
+				const angle = request.angle ?? farmAngle;
+				if (fieldEdgeGap(farmstead.position(), farmAngle, farmHalf, position, angle, fieldHalf) >
+				    (request.maxBorderGap ?? 2) + 0.001 || this.overlapsPendingField(position, angle, fieldHalf))
 					return false;
-				const gapU = Math.max(0, du - spanU);
-				const gapV = Math.max(0, dv - spanV);
-				const borderGap = Math.hypot(gapU, gapV);
-				const maxBorderGap = Number.isFinite(Number(request && request.maxBorderGap)) ? Number(request.maxBorderGap) : 0.80;
-				if (borderGap > maxBorderGap)
-					return false;
-				// Pending Expert Fields in IT14.81 share this same district orientation.
-				// Check rectangle overlap instead of the old 22m centre-radius shortcut.
-				for (const pending of Object.values(this.pendingFieldPositions))
-				{
-					if (!Array.isArray(pending))
-						continue;
-					const rel = expertWorldToLocal(pending, position, farmAngle);
-					if (Math.abs(rel[0]) < 2 * Number(fieldHalf.width) - 0.20 &&
-					    Math.abs(rel[1]) < 2 * Number(fieldHalf.depth) - 0.20)
-						return false;
-				}
 			}
 			if (kind === "house")
 			{
@@ -14500,6 +14597,9 @@ export class ExpertDecisionController
 				// lose one quarter of its field ring. Strongly demote <4-side sites while
 				// retaining a score (not a hard gate) so constrained maps can still recover.
 				const ringPreferred = Math.max(3, Number(mergePolicy().farmsteadFutureRingPreferredSlots) || 4);
+				// A projected ring can include rocks, buildings and berries.
+				// Rank proven layouts ahead of hypothetical extra sides.
+				score += 32000 * Math.max(0, 3 - liveCapacity) + 15000 * Math.max(0, 4 - liveCapacity);
 				if (futureCapacity < ringPreferred)
 					score += (Number(mergePolicy().farmsteadFutureRingMissingSlotPenalty) || 12000) * (ringPreferred - futureCapacity);
 				else
@@ -14745,12 +14845,13 @@ export class ExpertDecisionController
 						this.fieldPlacementFailures[request.farmsteadId] = 0;
 					this.activeFieldTasks.push(exec.taskId);
 					this.pendingFieldPositions[exec.taskId] = [...exec.position];
+					this.pendingFieldAngles[exec.taskId] = request.angle;
 					const farm = Number.isFinite(Number(request.farmsteadId)) ? gameState.getEntityById(Number(request.farmsteadId)) : undefined;
 					if (farm && entityPosition(farm))
 					{
 						const angle = farm.angle && Number.isFinite(Number(farm.angle())) ? Number(farm.angle()) : Number(request.angle) || EXPERT_FARM_ANGLE;
 						const local = expertWorldToLocal(farm.position(), exec.position, angle);
-						aiWarn("[EXPERT-FARM-PACK] hub=" + farm.id() + " angle=" + Math.round(angle * 180 / Math.PI) +
+						aiWarn("[EXPERT-FARM-PACK] hub=" + farm.id() + " angle=" + Math.round(request.angle * 180 / Math.PI) +
 							" local=" + local[0].toFixed(1) + "," + local[1].toFixed(1) +
 							" world=" + exec.position[0].toFixed(1) + "," + exec.position[1].toFixed(1));
 					}
@@ -17032,7 +17133,7 @@ export class ExpertDecisionController
 		this.lastUpdateTurn = gameState.ai.playedTurn;
 		if (!this.versionLogged)
 		{
-			aiWarn("[EXPERT] version=15.8.5 player=" + PlayerID);
+			aiWarn("[EXPERT] version=15.8.6 player=" + PlayerID);
 			this.versionLogged = true;
 		}
 		let doctrine = this.ensureStrategicDoctrine(gameState);
@@ -17638,6 +17739,7 @@ export class ExpertDecisionController
 			"placementFailureCounts": { ...this.placementFailureCounts },
 			"activeFieldTasks": [...this.activeFieldTasks],
 			"pendingFieldPositions": { ...this.pendingFieldPositions },
+			"pendingFieldAngles": { ...this.pendingFieldAngles },
 			"pendingFarmsteadPositions": { ...this.pendingFarmsteadPositions },
 			"failedFieldPositions": (this.failedFieldPositions || []).map(item => ({ ...item, position: Array.isArray(item.position) ? [...item.position] : item.position })),
 			"taskCounters": { ...this.taskCounters },
@@ -17757,6 +17859,7 @@ export class ExpertDecisionController
 		this.placementFailureCounts = { ...(data.placementFailureCounts || {}) };
 		this.activeFieldTasks = Array.isArray(data.activeFieldTasks) ? [...data.activeFieldTasks] : [];
 		this.pendingFieldPositions = { ...(data.pendingFieldPositions || {}) };
+		this.pendingFieldAngles = { ...(data.pendingFieldAngles || {}) };
 		this.pendingFarmsteadPositions = { ...(data.pendingFarmsteadPositions || {}) };
 		this.failedFieldPositions = Array.isArray(data.failedFieldPositions) ? data.failedFieldPositions.map(item => ({ ...item, position: Array.isArray(item.position) ? [...item.position] : item.position })) : [];
 		this.taskCounters = { ...(data.taskCounters || {}) };

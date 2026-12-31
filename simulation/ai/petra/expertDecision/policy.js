@@ -188,11 +188,9 @@ const DEFAULT_POLICY = Object.freeze({
   // considered geometrically full until two additional legal touching slots
   // have been tested.  This avoids buying hub #3 beside an existing 4+2 block.
   existingFarmsteadProbeLimit: 6,
-  // IT14.74/14.91: permanent farm hubs remain compact and capped. Natural-food
-  // dropsites are a separate economic use: if a distinct safe natural-food district
-  // repays the building, it may exceed the permanent-farm-hub cap.
+  // Fruit dropsites count toward the same normal three-farmstead budget.
   maximumFarmsteads: 3,
-  maximumNaturalFoodFarmsteads: 5,
+  maximumNaturalFoodFarmsteads: 3,
   minimumFarmHubFieldSlots: 4,
   // IT14.29: keep four-slot farm hubs as the normal standard, but after repeated
   // real-map placement failures accept a compact three-field hub rather than deadlock.
@@ -229,7 +227,7 @@ const DEFAULT_POLICY = Object.freeze({
   // reject 400-800 food because its best Farmstead cannot also prove three future
   // Fields. Future Field capacity is strongly preferred in scoring, but only dedicated
   // permanent farm hubs retain the hard 3-field minimum.
-  minimumNaturalExpansionFieldSlots: 0,
+  minimumNaturalExpansionFieldSlots: 1,
   preferredNaturalExpansionFieldSlots: 4,
   // IT14.99: placement scoring strongly prefers a four-side future farm ring even
   // when berries temporarily occupy one side. This is a score, not a deadlock gate.

@@ -1,0 +1,27 @@
+Expert Petra 15.8.6 | Field placement and Town recovery
+Based on 15.8.5. Replace the petra folder and start a new match.
+Confirm [EXPERT] version=15.8.6 in the log.
+
+Farmstead scoring favors four live sites, with a large penalty below three.
+Additional natural food sites require two usable fields, relaxing to one
+after two placement failures. The opening keeps its emergency fallback.
+The normal natural-food and permanent farmstead limits are both three.
+
+The planner compares multiple first choices for compact layouts. This is a
+bounded search and does not guarantee the maximum. After compact sites run out
+an existing farmstead can try fields rotated by +22.5, -22.5 or 45 degrees
+and gaps up to 6 m. Reservations preserve field angles through save/load.
+Look for [EXPERT-FIELD] when compact space runs out. The counts describe
+candidate checks, including repeated samples. Obstruction includes map edges.
+[EXPERT-FARM-PACK] records the angle selected for a construction request.
+
+One barracks and five completed fields, no sixth in progress, no open field
+slots for 30 seconds, 90+ pop and 8+ minutes allow Town at 85% coverage.
+From 9 minutes the same blocked layout can reserve Town even below 85%.
+This queues research subject to existing researcher and defense checks.
+Actual research still needs its full cost. No failed placement count required.
+
+No changes to strategy rolls, gathering permissions, hero costs or bonuses.
+New tests use synthetic obstruction maps and simulated game states.
+Live validation still needed. Compare fields per farmstead at 7 minutes,
+Town queue and completion, build failures and time spent gathering food.

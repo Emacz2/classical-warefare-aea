@@ -105,10 +105,10 @@ function foodMode(state, policy) {
   const runway = Math.max(0, Number(state.food.naturalRunwaySeconds) || 0);
   const territoryRatio = Number.isFinite(state.food.territoryNaturalRatio) ? state.food.territoryNaturalRatio : 1;
 
-  // IT14.15: cover EVERY worthwhile uncovered in-territory fruit/berry cluster before
-  // spending wood on permanent farms. The Wicker branch still establishes cluster #2;
-  // this rule lets the ordinary planner walk outward through cluster #3/#4 sequentially.
-  if (hasWorthwhileAlternativeFood(state, policy) && !state.food.alternativeCovered)
+  // A capped fruit branch must not keep suppressing permanent fields.
+  const hubs = (state.structures.farmstead || 0) + (state.foundations.farmstead || 0) + (state.queued.farmstead || 0);
+  if (hubs < policy.maximumNaturalFoodFarmsteads &&
+      hasWorthwhileAlternativeFood(state, policy) && !state.food.alternativeCovered)
     return "natural_expand";
   if (totalNatural <= 0)
     return "transition";
