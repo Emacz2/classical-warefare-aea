@@ -4,7 +4,7 @@ import { AttackPlan } from "simulation/ai/petra/attackPlan.js";
 import * as chat from "simulation/ai/petra/chatHelper.js";
 import { Config } from "simulation/ai/petra/config.js";
 import * as difficulty from "simulation/ai/petra/difficultyLevel.js";
-import { allowCapture, getLandAccess } from "simulation/ai/petra/entityExtend.js";
+import { allowCapture, getLandAccess, getMaxStrength } from "simulation/ai/petra/entityExtend.js";
 import { mergePolicy } from "simulation/ai/petra/expertDecision/policy.js";
 import { observedEnemyCombat, catastrophicCombatExchange, requiredGlobalAttackers } from
 	"simulation/ai/petra/expertDecision/combatExchange.js";
@@ -1766,6 +1766,16 @@ AttackManager.prototype.expertP1TimingWindowDecision = function(gameState, attac
 		}
 	}
 
+	// A lightly guarded destination can hide a large army already at our front.
+	// Apply even after retargeting, without changing the dedicated rush doctrine.
+	if (favorable && attack.type !== AttackPlan.TYPE_RUSH && attackers >= 25)
+	{
+		const near = this.expertRushLocalBalance(gameState, attack, 115, undefined, true);
+		if (near.enemyCombat >= 15 && near.ownCombat >= 12 && near.ownPower > 0 &&
+		    near.enemyPower > near.ownPower * 1.10)
+			return { launch: false, reason: "nearby-power-" + Math.round(near.ownPower) + "vs" +
+				Math.round(near.enemyPower), attackers, defenders: near.enemyCombat, knownEnemyCombat };
+	}
 	const logEvery = Math.max(5, Number(policy.expertP1TimingLogSeconds) || 10);
 	const shouldLog = now >= (Number(this.expertLastP1TimingLog) || -99999) + logEvery;
 	if (shouldLog)
@@ -1782,9 +1792,20 @@ AttackManager.prototype.expertP1TimingWindowDecision = function(gameState, attac
 		attackers, defenders: metrics.defenders, nearbyReinforcements: metrics.nearbyReinforcements, productionHubs: metrics.productionHubs, knownEnemyCombat, enemyPop, staticDefenses: metrics.staticDefenses, retargeted };
 };
 
-AttackManager.prototype.expertRushLocalBalance = function(gameState, attack, radiusOverride, defenseRadiusOverride)
+// Compare the same local units on both sides using live damage, armor, health
+// and range. A small champion premium covers abilities absent from getMaxStrength.
+function expertFieldPower(ent, config)
 {
-	const out = { ownCombat: 0, enemyCombat: 0, melee: 0, ranged: 0, defenses: 0 };
+	const raw = getMaxStrength(ent, 0, config.DamageTypeImportance);
+	const hp = ent.healthLevel ? Number(ent.healthLevel()) : 1;
+	return (Number.isFinite(raw) && raw > 0 ? raw : 1) *
+		(Math.sqrt(Number.isFinite(hp) ? Math.max(0, Math.min(1, hp)) : 1)) *
+		(ent.hasClass("Champion") ? 1.12 : 1);
+}
+
+AttackManager.prototype.expertRushLocalBalance = function(gameState, attack, radiusOverride, defenseRadiusOverride, comparePower = false)
+{
+	const out = { ownCombat: 0, enemyCombat: 0, melee: 0, ranged: 0, defenses: 0, ownPower: 0, enemyPower: 0 };
 	if (!attack || !attack.unitCollection)
 		return out;
 	const centre = attack.unitCollection.getCentrePosition && attack.unitCollection.getCentrePosition() || attack.position || attack.targetPos;
@@ -1800,6 +1821,8 @@ AttackManager.prototype.expertRushLocalBalance = function(gameState, attack, rad
 		if (!attacks)
 			continue;
 		++out.ownCombat;
+		if (comparePower && (!ent.hasClass("Support") || ent.hasClass("Soldier")))
+			out.ownPower += expertFieldPower(ent, this.Config);
 		if (ent.hasClass("Melee")) ++out.melee;
 		if (ent.hasClass("Ranged")) ++out.ranged;
 	}
@@ -1810,7 +1833,11 @@ AttackManager.prototype.expertRushLocalBalance = function(gameState, attack, rad
 				continue;
 			const attacks = ent.attackTypes && ent.attackTypes();
 			if (attacks && !ent.hasClass("Animal"))
+			{
 				++out.enemyCombat;
+				if (comparePower && !isExpertBuildingSiegeEntity(ent) && (!ent.hasClass("Support") || ent.hasClass("Soldier")))
+					out.enemyPower += expertFieldPower(ent, this.Config);
+			}
 		}
 	const defenseRadius2 = Math.pow(Number(defenseRadiusOverride) || Number(policy.expertRushDefensiveThreatRadius) || 90, 2);
 	if (attack.targetPlayer !== undefined)
@@ -1992,9 +2019,11 @@ AttackManager.prototype.expertBadExchangeDecision = function(gameState, attack)
 		return out;
 	const policy = mergePolicy();
 	const now = Number(gameState.ai.elapsedTime) || 0;
-	if (now - Number(attack.expertLaunchTime) < (Number(policy.expertCombatBadExchangeMinimumFightSeconds) || 28))
-		return out;
+	const age = now - Number(attack.expertLaunchTime);
 	const rawLosses = Math.max(0, Number(attack.expertOwnLosses) || 0);
+	const early = age < (Number(policy.expertCombatBadExchangeMinimumFightSeconds) || 28);
+	if (early && (age < 4 || rawLosses < 6))
+		return out;
 	const launch = Math.max(1, Number(attack.expertLaunchSize) || attack.unitCollection.length + rawLosses);
 	const army = attack.unitCollection ? attack.unitCollection.length : 0;
 	const pdata = gameState.sharedScript && gameState.sharedScript.playersData && gameState.sharedScript.playersData[attack.targetPlayer];
@@ -2002,7 +2031,18 @@ AttackManager.prototype.expertBadExchangeDecision = function(gameState, attack)
 	const priorLow = Number.isFinite(Number(attack.expertLowestEnemyPopulation)) ? Number(attack.expertLowestEnemyPopulation) : Number(attack.expertLaunchEnemyPopulation) || enemyPop;
 	attack.expertLowestEnemyPopulation = Math.min(priorLow, enemyPop);
 	const enemyDamage = Math.max(0, (Number(attack.expertLaunchEnemyPopulation) || enemyPop) - attack.expertLowestEnemyPopulation);
-	const balance = this.expertRushLocalBalance(gameState, attack);
+	const balance = this.expertRushLocalBalance(gameState, attack, undefined, undefined, true);
+	// Population can refill during combat. Require a second, local signal.
+	if (rawLosses >= Math.max(6, Math.ceil(launch * 0.08)) && enemyDamage < rawLosses * 0.5 &&
+	    balance.enemyCombat >= 12 && balance.ownCombat >= 8 && balance.ownPower > 0 &&
+	    balance.enemyPower >= balance.ownPower * 1.08 && enemyPop > 30)
+	{
+		aiWarn("[EXPERT-ATTRITION] early-withdraw plan=" + attack.name + " losses=" + rawLosses +
+			" power=" + Math.round(balance.ownPower) + "/" + Math.round(balance.enemyPower));
+		return { ...out, abort: true, losses: rawLosses, enemyDamage, balance };
+	}
+	if (early)
+		return out;
 	const globalEnemyCombat = observedEnemyCombat(gameState.sharedScript && gameState.sharedScript.playersData, attack.targetPlayer);
 	if (catastrophicCombatExchange({ rawLosses, launchSize: launch, armySize: army,
 		enemyDamage, globalEnemyCombat }, policy))
@@ -2244,6 +2284,8 @@ AttackManager.prototype.markExpertCombatRetreat = function(gameState, attack, re
 		if (!ent || !ent.getMetadata)
 			continue;
 		ent.setMetadata(PlayerID, "expertCombatRetreatUntil", until);
+		if (reason === "bad_exchange")
+			ent.setMetadata(PlayerID, "expertRegroupUntil", now + 10);
 		ent.setMetadata(PlayerID, "expertCombatRetreatReason", reason || "failed_push");
 	}
 };

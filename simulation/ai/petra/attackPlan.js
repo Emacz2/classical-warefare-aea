@@ -3184,10 +3184,14 @@ AttackPlan.prototype.Abort = function(gameState)
 		{
 			const access = this.getAttackAccess(gameState);
 			let dist = Math.min();
+			const regroup = Array.from(this.unitCollection.values()).some(ent =>
+				Number(ent.getMetadata(PlayerID, "expertRegroupUntil")) > gameState.ai.elapsedTime);
 			if (this.rallyPoint && gameState.ai.accessibility.getAccessValue(this.rallyPoint) == access)
 			{
 				rallyPoint = this.rallyPoint;
-				dist = SquareVectorDistance(this.position, rallyPoint);
+				// Failed field fights should fall back to a reachable base, even if
+				// the old staging point is closer but still inside the fight.
+				dist = regroup ? Infinity : SquareVectorDistance(this.position, rallyPoint);
 			}
 			// Then check if we have a nearer base (in case this attack has captured one)
 			for (const base of gameState.ai.HQ.baseManagers())

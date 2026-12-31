@@ -131,7 +131,13 @@ TrainingPlan.prototype.start = function(gameState)
 
 	if (this.metadata && this.metadata.base !== undefined && this.metadata.base === 0)
 		this.metadata.base = this.trainers[0].getMetadata(PlayerID, "base");
-	this.trainers[0].train(gameState.getPlayerCiv(), this.type, this.number, this.metadata);
+	// Set an idle CC's exit direction before sending the first training order.
+	// Never change a live batch or a temporary garrison/worker exit command here.
+	const cc = this.trainers[0];
+	if (this.metadata && this.metadata.expertDecisionCivilian && cc.hasClass("CivCentre") &&
+	    !cc.getMetadata(PlayerID, "expertPassThroughRally") && gameState.ai.HQ.expertDecisionController)
+		gameState.ai.HQ.expertDecisionController.restoreExpertCCRally(gameState, cc, this.metadata);
+	cc.train(gameState.getPlayerCiv(), this.type, this.number, this.metadata);
 
 	this.onStart(gameState);
 };

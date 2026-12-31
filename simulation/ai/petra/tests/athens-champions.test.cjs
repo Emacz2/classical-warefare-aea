@@ -34,7 +34,7 @@ function run({pop=179,limit=180,phase=3,food=500,wood=150,metal=200,stone=0,stan
 }
 const cases=[[{},'h'],[{food:1561,wood:823,stone:674,metal:480,pop:180},''],
  [{standby:3},'h'],[{standby:2,pop:180},'ss'],[{reserve:1,standby:2},'ss'],
- [{limit:179},''],[{metal:130},'j'],[{food:300},''],[{stoneCost:1},''],[{costPop:2},''],
+ [{limit:179},''],[{metal:130},'h'],[{metal:114},'j'],[{metal:115},'h'],[{metal:130,hop:4},'j'],[{food:300},'h'],[{food:224},''],[{food:300,hop:4},'j'],[{stoneCost:1},''],[{costPop:2},''],
  [{costPop:2,pop:178,standby:2},'h'],[{phase:2,hop:12},'j'],[{hop:15,jav:5},''],
  [{busy:true},''],[{civ:'spart'},''],[{phase:1},''],[{enemy:20},'']];
 for(const [opts,result] of cases)assert.equal(run(opts),result,JSON.stringify(opts));

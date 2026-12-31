@@ -209,9 +209,10 @@ Headquarters.prototype.checkEvents = function(gameState, events)
 		if (!ent || !ent.isOwn(PlayerID))
 			continue;
 
-		if (!ent._entity.trainingQueue || !ent._entity.trainingQueue.length)
+		const currentQueue = ent.trainingQueue ? ent.trainingQueue() : ent._entity.trainingQueue;
+		if (!currentQueue || !currentQueue.length || ent.getMetadata(PlayerID, "expertPassThroughRally"))
 			continue;
-		const metadata = ent._entity.trainingQueue[0].metadata;
+		const metadata = currentQueue[0].metadata;
 		if (metadata && metadata.garrisonType)
 		{
 			// A garrison rally supersedes any Expert gather rally.  Clear our marker
@@ -252,7 +253,9 @@ Headquarters.prototype.checkEvents = function(gameState, events)
 		{
 			if (!trainer || !trainer.getMetadata || !trainer.setMetadata)
 				continue;
-			const queue = trainer._entity && trainer._entity.trainingQueue;
+			if (trainer.getMetadata(PlayerID, "expertPassThroughRally"))
+				continue;
+			const queue = trainer.trainingQueue ? trainer.trainingQueue() : trainer._entity && trainer._entity.trainingQueue;
 			const applied = trainer.getMetadata(PlayerID, "expertRallyActiveTarget");
 			if (!queue || !queue.length)
 			{

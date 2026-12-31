@@ -1,0 +1,37 @@
+Expert Petra 15.8.44b | Athens 1v1 test
+Built from 15.8.44a. Full petra folder. Back up the existing folder outside
+the mod and replace simulation/ai/petra. The mod version string stays 15.8.44.
+Use a new match. Existing replays require the AI code that recorded them.
+
+Champion production
+A Gymnasium can be started with less surplus food and metal. While Athens has
+fewer than four hoplite and javelineer champions including orders in progress,
+keep 125 food, 60 wood and 15 metal after the actual cost. Thereafter retain
+200 food, 60 wood and 45 metal. No spare stone required. Losses can reopen
+the lower reserve. Existing role targets, civilian continuity, population,
+hero and siege protections remain. [EXPERT-ELITE] reports resource shortfalls.
+
+Combat
+Before a favorable standard timing launch with 25+ attackers, check enemies
+within 115 of the army center even when the destination appears open. Hold
+when local enemy power exceeds friendly power by more than 10% with enough
+units in view. Strength uses Petra's getMaxStrength, remaining health and
+a 12% champion weight for evaluation only. No unit statistics change.
+Default and huge plans can request withdrawal after 4 seconds with losses of
+at least 6 and 8% of launch size, poor estimated exchanges and an opposing
+force at least 8% stronger locally. Enemy population change is an imperfect
+damage estimate. Existing finish protections stay in force. Bad exchanges
+favor a reachable base over a forward rally. Hold economic reassignment for
+10 seconds. Check nearby-power, [EXPERT-ATTRITION] and [EXPERT-REBOOM].
+
+Forge
+Athens prioritizes first melee and ranged attack, first melee and ranged
+resistance, then higher attack tiers subject to availability. Prefer upgrades
+payable now to purchases requiring barter. Permit first resistance research
+alongside the second economy pair and keep forge evaluation active on defense.
+[EXPERT-P2] records orders, not completion.
+
+No economic bonus, resource assignment, cavalry or forward-building defense
+changes. No leaderboard changes. Mock scenarios are not live engine results.
+Run each tests/*.test.cjs with Node. Compare first champion, active champions
+at 15 minutes, resistance orders, army survivors and recovery after contact.

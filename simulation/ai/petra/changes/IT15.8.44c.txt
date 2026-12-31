@@ -1,0 +1,34 @@
+Petra Expert 15.8.44c | Population, research, attack timing and CC rally
+Full replacement of 15.8.44b. Back up the old petra folder outside the mod.
+Replace simulation/ai/petra and start a new match. Mod version string unchanged.
+Expert gathering and trade stay at 1.15. Heroes use zero population.
+
+1. P3 Boom protects eight slots for two pending engines during Town at the
+   standard 180 cap. Athens also protects up to four initial champion slots,
+   reduced by trained, training and planned champions. No hero slots. Normal
+   housing below the reserved ceiling still works. Army losses free slots for
+   siege first. No unit deletion.
+2. Ordinary production pauses at capacity. At hard cap, queued Expert ordinary
+   civilian, soldier and hunting batches can be canceled. Temporary house
+   shortages leave engine work intact. Hoplite Tradition has one research lane
+   and is eligible in City. Every ten seconds at capacity in Town or City,
+   check idle researchers for additional affordable siege, healing, javelineer
+   range and resistance upgrades after the normal research checks.
+3. After 50 continuous seconds in City with zero planned, training or live siege
+   and fewer than four free operating slots, P3 Boom can use an infantry attack.
+   Require at least 80 available attackers after home reserve, enemy population
+   at most 75% of ours, no active defense and a reachable target. Recheck at
+   launch, including nearby combat strength. Prefer exposed economic or military
+   buildings. Fall back to a reachable CC if needed.
+4. Set opening CC wood rally, follow active batch assignments and restore
+   temporary worker exit points. Preserve berry and garrison orders.
+
+Check the next game
+Use Athens Expert vs Athens Very Hard, Mainland Balanced, P3 Boom. Compare with
+the 180 vs 115 stall. Look for [EXPERT-RALLY], [EXPERT-CAP], [EXPERT-HOPLITE],
+[EXPERT-SIEGE] and [EXPERT-AUTH]. The fallback reason is p3-siege-lock-relief.
+Check actual tech completion, first ram, movement and launch in the live game.
+A normal siege launch without an emergency is a good result.
+
+Nine Node test suites passed including population-and-rally.test.cjs. The
+engine was unavailable. Simulated decisions cannot establish live performance.

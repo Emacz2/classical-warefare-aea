@@ -819,8 +819,8 @@ const DEFAULT_POLICY = Object.freeze({
   athensGymnasiumRushMinimumTime: 540,
   athensGymnasiumMinimumPopulation: 80,
   athensGymnasiumWoodReserve: 225,
-  athensGymnasiumFoodReserve: 250,
-  athensGymnasiumMetalReserve: 100,
+  athensGymnasiumFoodReserve: 175,
+  athensGymnasiumMetalReserve: 50,
   // IT14.99 elite-core contract. A rich Athens economy converts surplus into a
   // persistent melee champion screen rather than repeatedly buying Gastraphetes.
   // Counts are LIVE + queued/training, so deaths reopen exactly the missing role.
@@ -830,9 +830,12 @@ const DEFAULT_POLICY = Object.freeze({
   athensGymnasiumP3HopliteTarget: 15,
   athensGymnasiumJavelineerTarget: 5,
   // 15.8.44a: protect the replacement economy after paying actual unit costs.
-  athensChampionFoodReserve: 250,
-  athensChampionWoodReserve: 125,
-  athensChampionMetalReserve: 75,
+  athensChampionStarterTarget: 4,
+  athensChampionStarterFood: 125,
+  athensChampionStarterMetal: 15,
+  athensChampionFoodReserve: 200,
+  athensChampionWoodReserve: 60,
+  athensChampionMetalReserve: 45,
   athensGymnasiumRangedCapWithoutMelee: 5,
   athensGymnasiumCrossbowTarget: 0,
   athensGymnasiumCrossbowMaximum: 0,
@@ -1420,10 +1423,9 @@ const DEFAULT_POLICY = Object.freeze({
   expertP3BoomMinimumLaunchSiege: 1,
   expertP3BoomMaxPopOvermatchEnemyPopulation: 60,
   expertP3BoomMaxPopOvermatchRatio: 0.65,
-  // Hold two population slots for Iphicrates. Normal launch still wants the full
+  // Heroes cost no population. Normal launch still wants the full
   // package; the deadlines only prevent an impossible hero/tech prerequisite from
   // turning a dominant P3 army into permanent base decoration.
-  expertP3BoomHeroPopulationReserve: 2,
   expertP3BoomHeroFoodReserve: 100,
   expertP3BoomHeroWoodReserve: 100,
   expertP3BoomHeroMetalReserve: 25,
