@@ -8,7 +8,6 @@
     <metal op="add">20</metal>
   </Resources>
 </Cost>
-<Entity>
   <Resistance>
     <Entity>
       <Damage>
