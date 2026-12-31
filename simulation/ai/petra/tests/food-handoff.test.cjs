@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const root=__dirname+'/../expertDecision/';
-const clean=p=>fs.readFileSync(root+p,'utf8').replace(/^import .*\n/gm,'').replace(/export\s*\{[^}]*\};?/g,'');
+const clean=p=>fs.readFileSync(root+p,'utf8').replace(/^import .*\r?\n/gm,'').replace(/export\s*\{[^}]*\};?/g,'');
 const ctx=vm.createContext({console});
 vm.runInContext(fs.readFileSync(__dirname+'/state-fixture.js','utf8').replace(/export\s*\{[^}]*\};?/g,'')+'\n'+clean('policy.js')+'\n'+clean('economyPlanner.js')+'\n'+clean('petraMechanicalCollector.js')+'\nthis.api={mergePolicy,fieldDemand,collectWorkerMetrics,planEconomy};',ctx);
 const {mergePolicy,fieldDemand,collectWorkerMetrics}=ctx.api;

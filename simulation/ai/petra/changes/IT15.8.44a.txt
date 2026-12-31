@@ -1,0 +1,15 @@
+15.8.44a | Athens Expert champion production test
+Based on petra(3).zip. Install the petra folder over simulation/ai/petra in the CWA mod.
+Keep your existing folder backed up outside the mod. The mod version remains 15.8.44.
+
+A ready Gymnasium can queue one champion per decision before ordinary military
+refills. Siege, strategic population reserves and civilian continuity remain first.
+Pay the actual unit cost and retain 250 food, 125 wood and 75 metal. No spare
+stone required. Try a javelineer if a hoplite cannot fit. Targets remain 12/15
+hoplites in Town/City and 5 javelineers. Count all queued and training batches.
+Only unstarted standby infantry plans may yield space. No engine cancellations.
+At full population wait for losses. No bonuses, population limits or economy changes.
+
+Search the game log for [EXPERT-ELITE] to see queued roles or wait reasons.
+Run node tests/athens-champions.test.cjs from petra for the mock scenarios.
+The food-handoff test loader now accepts CRLF. No in-engine result yet.

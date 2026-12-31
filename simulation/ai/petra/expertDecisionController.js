@@ -10782,14 +10782,15 @@ export class ExpertDecisionController
 			Number(mergePolicy().expertOperatingPopulationCap) || 200));
 	}
 
-	operatingPopulationHeadroom(gameState, ignoreStrategicReserve = false)
+	operatingPopulationHeadroom(gameState, ignoreStrategicReserve = false, signed = false)
 	{
 		const accounted = Math.max(0, Number(this.HQ.getAccountedPopulation(gameState)) || 0);
 		const queuedPlans = this.expertQueuedPlanPopulation(gameState);
 		const operating = this.effectiveOperatingPopulationCap(gameState);
 		const housing = Math.max(0, Number(gameState.getPopulationLimit()) || 0);
 		const reserve = ignoreStrategicReserve ? 0 : Math.max(0, Number(this.expertStrategicPopulationReserve) || 0);
-		return Math.max(0, Math.min(operating, housing) - accounted - queuedPlans - reserve);
+		const free = Math.min(operating, housing) - accounted - queuedPlans - reserve;
+		return signed ? free : Math.max(0, free);
 	}
 
 	expertBuildingSiegeStatus(gameState)
@@ -10830,7 +10831,24 @@ export class ExpertDecisionController
 		// IT14.77: P3 reserves population specifically for Iphicrates. Ordinary military
 		// respects that reserve; the named hero is allowed to consume it.
 		const heroReserveConsumer = label === "p3-hero-iphicrates";
-		if (this.operatingPopulationHeadroom(gameState, heroReserveConsumer) < unitPop)
+		// Count overbooked slots too. Only displace unstarted standby infantry
+		// when doing so makes the entire champion fit. Never cancel engine work.
+		const elite = label.startsWith("gymnasium-elite-");
+		let free = this.operatingPopulationHeadroom(gameState, heroReserveConsumer, elite);
+		const plans = queues.citizenSoldier.plans;
+		const displaced = [];
+		if (elite && free < unitPop)
+			for (let i = 0; i < plans.length && free < unitPop; ++i)
+			{
+				const old = plans[i];
+				const meta = old && old.metadata;
+				if (!meta || old.category !== "unit" || meta.expertDecisionTraining !== "soldier" ||
+				    !meta.expertDecisionStandby || meta.expertDecisionSpecial || !old.type)
+					continue;
+				free += (Number(old.number) || 0) * this.unitPopulationCost(gameState, old.type);
+				displaced.push(i);
+			}
+		if (free < unitPop)
 			return false;
 		const combatOwner = this.expertCombatOwnershipMetadata(gameState, "premium-reserve");
 		const plan = new TrainingPlan(gameState, selected.type, {
@@ -10841,6 +10859,8 @@ export class ExpertDecisionController
 		}, 1, 1);
 		if (!plan)
 			return false;
+		for (const index of displaced.reverse())
+			plans.splice(index, 1);
 		queues.citizenSoldier.addPlan(plan);
 		gameState.ai.queueManager.changePriority("citizenSoldier",
 			Math.max(this.HQ.Config.priorities.citizenSoldier || 1, label.includes("hero") ? 975 : 955));
@@ -11007,6 +11027,14 @@ export class ExpertDecisionController
 		// Maintain role quotas from LIVE + AI-queued + engine-training units. Deaths
 		// therefore reopen exactly the missing role while ordinary citizen-soldier
 		// losses continue to be replaced by the normal Barracks/CC continuity system.
+		const reportWait = reason =>
+		{
+			if (this.lastGymWait !== undefined && now - this.lastGymWait < 30)
+				return;
+			this.lastGymWait = now;
+			aiWarn("[EXPERT-ELITE] waiting=" + reason + " freeAfterPlans=" +
+				this.operatingPopulationHeadroom(gameState, false, true) + " strategicReserve=" + this.expertStrategicPopulationReserve);
+		};
 		const gymType = gameState.applyCiv("structures/{civ}/gymnasium");
 		for (const gym of this.structuresByTemplate(gameState, gymType).sort((a, b) => a.id() - b.id()))
 		{
@@ -11015,7 +11043,10 @@ export class ExpertDecisionController
 			const candidates = this.specialTrainableCandidates(gameState, gym, template =>
 				template.hasClasses(["Champion"]) && template.hasClasses(["Infantry"]));
 			if (!candidates.length)
+			{
+				reportWait("no-available-champion-infantry");
 				continue;
+			}
 			for (const c of candidates)
 			{
 				c.melee = c.template.hasClasses(["Melee"]);
@@ -11046,13 +11077,17 @@ export class ExpertDecisionController
 				if (types.has(type) || hasClass(ent, "Melee") || hasClass(ent, "Javelineer") || hasClass(ent, "Crossbowman"))
 					countRole(type, gameState.getTemplate(type));
 			}
-			for (const plan of queues.citizenSoldier.plans || [])
-				if (plan && types.has(plan.type))
-					countRole(plan.type, gameState.getTemplate(plan.type));
-			for (const item of gym.trainingQueue ? gym.trainingQueue() || [] : [])
-				if (item && item.unitTemplate && types.has(item.unitTemplate))
-					for (let n = 0; n < Math.max(1, Number(item.count) || 1); ++n)
-						countRole(item.unitTemplate, gameState.getTemplate(item.unitTemplate));
+			for (const queue of Object.values(queues))
+				for (const plan of queue && queue.plans || [])
+					if (plan && types.has(plan.type))
+						for (let n = 0; n < Math.max(1, Number(plan.number) || 1); ++n)
+							countRole(plan.type, gameState.getTemplate(plan.type));
+			const facilities = gameState.getOwnTrainingFacilities ? gameState.getOwnTrainingFacilities().values() : [gym];
+			for (const facility of facilities)
+				for (const item of facility.trainingQueue ? facility.trainingQueue() || [] : [])
+					if (item && types.has(item.unitTemplate))
+						for (let n = 0; n < Math.max(1, Number(item.count) || 1); ++n)
+							countRole(item.unitTemplate, gameState.getTemplate(item.unitTemplate));
 
 			const hopliteTarget = Math.max(0, phase >= 3 ? Number(policy.athensGymnasiumP3HopliteTarget) || 15 :
 				Number(policy.athensGymnasiumP2HopliteTarget) || 12);
@@ -11061,40 +11096,27 @@ export class ExpertDecisionController
 				break;
 
 			const bank = gameState.getResources();
-			const rich = bank.food >= (Number(policy.athensGymnasiumRichFoodBank) || 900) &&
-				bank.wood >= (Number(policy.athensGymnasiumRichWoodBank) || 600) &&
-				bank.stone >= (Number(policy.athensGymnasiumRichStoneBank) || 180) &&
-				bank.metal >= (Number(policy.athensGymnasiumRichMetalBank) || 300);
-			if (!rich)
-				continue;
-
-			const hopliteCandidates = candidates.filter(c => c.melee && c.spear && !c.crossbow);
-			const javCandidates = candidates.filter(c => c.javelineer && !c.crossbow);
-			let preferred = [];
-			let role = "";
-			if (hoplites < hopliteTarget && hopliteCandidates.length)
+			const reserve = { food: policy.athensChampionFoodReserve, wood: policy.athensChampionWoodReserve,
+				stone: 0, metal: policy.athensChampionMetalReserve };
+			const preferred = candidates.filter(c => !c.crossbow &&
+				((hoplites < hopliteTarget && c.melee && c.spear) ||
+				 (javelineers < javTarget && c.javelineer)));
+			const price = c => c.cost.food + c.cost.wood + 2 * (c.cost.stone + c.cost.metal);
+			preferred.sort((a, b) => Number(b.melee) - Number(a.melee) ||
+				price(a) - price(b) || a.type.localeCompare(b.type));
+			for (const selected of preferred)
 			{
-				preferred = hopliteCandidates;
-				role = "hoplite";
-			}
-			else if (javelineers < javTarget && javCandidates.length)
-			{
-				preferred = javCandidates;
-				role = "javelineer";
-			}
-			else
-				break;
-			preferred.sort((a, b) => (a.cost.food + a.cost.wood + 2*a.cost.stone + 2*a.cost.metal) -
-				(b.cost.food + b.cost.wood + 2*b.cost.stone + 2*b.cost.metal) || a.type.localeCompare(b.type));
-			const selected = preferred[0];
-			if (this.queueAthenianSpecialUnit(gameState, queues, gym, selected, "gymnasium-elite-" + role,
-				{ food: 450, wood: 350, stone: 75, metal: 175 }))
-			{
+				const role = selected.melee && selected.spear ? "hoplite" : "javelineer";
+				if (!this.queueAthenianSpecialUnit(gameState, queues, gym, selected, "gymnasium-elite-" + role, reserve))
+					continue;
 				aiWarn("[EXPERT-ELITE] maintain role=" + role + " hoplites=" + hoplites + "/" + hopliteTarget +
 					" javelineers=" + javelineers + "/" + javTarget + " crossbows=" + crossbows +
 					" bank=" + Math.round(bank.food) + "/" + Math.round(bank.wood) + "/" + Math.round(bank.stone) + "/" + Math.round(bank.metal));
 				return;
 			}
+			const affordable = preferred.some(c => Object.keys(reserve).every(r =>
+				(Number(bank[r]) || 0) >= c.cost[r] + reserve[r]));
+			reportWait(!preferred.length ? "no-matching-role" : affordable ? "population-or-queue" : "resources");
 		}
 
 		// City Phase: build/use the Prytaneion for Iphicrates when no hero is alive or
@@ -17106,9 +17128,10 @@ export class ExpertDecisionController
 		// IT14.98 production continuity: keep the CC's next civilian order buffered only up to
 		// the live economy-conditioned target before military production claims the CC.
 		this.queueExpertCivilianContinuity(gameState, queues, cc);
+		// Let a ready Gymnasium claim one real vacancy before the Barracks refill it.
+		this.trainAthenianSpecialUnits(gameState, queues);
 		this.trainExpertMilitary(gameState, queues, cc);
 		this.trainExpertHuntingCavalry(gameState, cc);
-		this.trainAthenianSpecialUnits(gameState, queues);
 		this.trainExpertHealerDetachment(gameState, queues);
 		this.ensureConstructionOrders(gameState);
 		// Let the normal allocator distribute the opening workers first (including one
