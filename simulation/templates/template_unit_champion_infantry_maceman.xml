@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Entity parent="template_unit_champion_infantry_melee">
+<Cost>
+  <Resources>
+    <wood op="add">15</wood>
+    <metal op="add">15</metal>
+  </Resources>
+</Cost>
   <Attack>
     <Melee>
       <AttackName>Mace</AttackName>

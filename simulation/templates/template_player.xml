@@ -36,7 +36,7 @@
       <Gerousia>1</Gerousia>
       <Gladiator>0</Gladiator>
       <HelotM>20</HelotM>
-      <HelotW>4</HelotW>
+      <HelotW>2</HelotW>
       <Hero>1</Hero>
       <Juggernaut>1</Juggernaut>
       <Kennel>2</Kennel>
@@ -114,7 +114,7 @@
       <Perioikoi>1</Perioikoi>
     </HelotM>
     <HelotW>
-      <SpartW>1</SpartW>
+      <SpartW>2</SpartW>
     </HelotW>
       <Juggernaut>
         <PtolemyIV>4</PtolemyIV>

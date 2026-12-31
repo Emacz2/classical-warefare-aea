@@ -2,9 +2,9 @@
 <Entity parent="template_structure">
   <Identity>
     <Civ>spart</Civ>
-    <GenericName>Veteran Skiritai Camp</GenericName>
+    <GenericName>Skiritai Fort</GenericName>
     <SpecificName></SpecificName>
-    <Tooltip>Expanded Skiritai forward camp. Trains Advanced Perioikoi and Elite Skiritai. Adds 10 to population.</Tooltip>
+    <Tooltip>Expanded Skiritai forward camp. Trains Advanced Perioikoi, Elite Skiritai and male Helots. Serves as a resource dropsite for all resources and adds 10 to population.</Tooltip>
     <Classes datatype="tokens">SkiritaiCamp</Classes>
     <VisibleClasses datatype="tokens">Town Camp</VisibleClasses>
     <Icon>structures/skiritai_camp.png</Icon>
@@ -57,6 +57,8 @@
     <Entities datatype="tokens">
       units/{civ}/infantry_spearman_a
       units/{civ}/skiri_thrust
+      units/{civ}/helot_javelineer
+      units/{civ}/helot_stone_thrower
     </Entities>
   </Trainer>
   <Vision>

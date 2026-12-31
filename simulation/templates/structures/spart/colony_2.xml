@@ -9,7 +9,7 @@
     <LoadingRange>6</LoadingRange>
   </GarrisonHolder>
   <Identity>
-    <GenericName>Developed Perioikoi Settlement</GenericName>
+    <GenericName>Perioikoi Town</GenericName>
     <SpecificName></SpecificName>
     <Tooltip>Train Elite Perioikoi Hoplites, Neodamodes, and Elite Thracian mercenaries.</Tooltip>
   </Identity>
@@ -20,6 +20,9 @@
       units/{civ}/infantry_spearman_e
       units/{civ}/neodamodes_spearman
       units/{civ}/merc_thracian_peltast_e
+      units/{civ}/helot_javelineer
+      units/{civ}/helot_stone_thrower
+      units/{civ}/support_female_helot
     </Entities>
   </Trainer>
 </Entity>

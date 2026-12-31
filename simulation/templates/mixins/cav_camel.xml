@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <Entity>
+  <Auras datatype="tokens">
+    units/camel_intimidation
+  </Auras>
  <Health>
     <Max op="add">25</Max>
   </Health>
@@ -7,7 +10,7 @@
     <Entity>
       <Damage>
         <Crush op="add">0.5</Crush>
-        <Hack op="add">1</Hack>
+        <Hack op="add">0.5</Hack>
         <Pierce op="add">0.5</Pierce>
       </Damage>
     </Entity>
@@ -18,7 +21,7 @@
   <Identity>
     <GenericName>Camel</GenericName>
     <VisibleClasses datatype="tokens">Camel</VisibleClasses>
-    <Tooltip>Camel cavalry gains 25 additional health, +1 Hack and +0.5 Pierce and Crush resistance, but has 5% lower walking speed and run multiplier.</Tooltip>
+     <Tooltip>Camel-mounted troops have +25 health and +0.5 Hack, Pierce and Crush resistance, but 5% lower walk speed and run multiplier.</Tooltip>
   </Identity>
   <UnitMotion>
     <WalkSpeed op="mul">0.95</WalkSpeed>

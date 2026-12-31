@@ -18,6 +18,18 @@
       <Techs datatype="tokens">roman_reforms</Techs>
     </Requirements>
   </Identity>
+    <Upgrade>
+    <Centurion>
+      <Entity>units/rome/champion_infantry_swordsman_centurion</Entity>
+      <Tooltip>Promote this veteran soldier to Centurion, granting leadership bonuses to nearby infantry.</Tooltip>
+      <Cost>
+        <food>100</food>
+        <metal>75</metal>
+      </Cost>
+      <Variant>upgrading</Variant>
+      <Time>15</Time>
+    </Centurion>
+  </Upgrade>
    <Promotion>
     <Entity>units/rome/champion_infantry_swordsman_first_cohert</Entity>
     <RequiredXp>150</RequiredXp>

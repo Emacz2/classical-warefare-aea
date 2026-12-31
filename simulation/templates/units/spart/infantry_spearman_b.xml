@@ -15,7 +15,7 @@
     <Lang>greek</Lang>
     <Rank>Basic</Rank>
     <SelectionGroupName>units/spart/infantry_spearman_b</SelectionGroupName>
-    <GenericName>Hoplite Perioikoi</GenericName>
+    <GenericName>Perioikoi Hoplite</GenericName>
     <SpecificName>Hoplítēs Períoikos</SpecificName>
     <Icon>units/spart/infantry_spearman.png</Icon>
   </Identity>

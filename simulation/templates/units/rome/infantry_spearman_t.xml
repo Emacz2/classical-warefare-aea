@@ -15,9 +15,19 @@
     <SpecificName>Triārius</SpecificName>
     <Icon>units/samn/spearman.png</Icon>
   </Identity>
-  <Promotion>
-    <Entity>units/rome/aux_inf_spearman</Entity>
-  </Promotion>
+    <Upgrade>
+    <Centurion>
+      <Entity>units/rome/champion_infantry_swordsman_centurion</Entity>
+      <Tooltip>Promote this veteran soldier to Centurion, granting leadership bonuses to nearby infantry.</Tooltip>
+      <Cost>
+        <food>100</food>
+        <metal>75</metal>
+      </Cost>
+      <Variant>upgrading</Variant>
+      <Time>15</Time>
+    </Centurion>
+  </Upgrade>
+<Promotion disable=""/>
   <VisualActor>
     <Actor>units/carthaginians/infantry_spearman_c_samnite.xml</Actor>
   </VisualActor>

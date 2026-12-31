@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Entity parent="hoplite|armor_heavy|shield_heavy|helmet_open|template_unit_champion_infantry_spearman">
+<Entity parent="perioikoi|hoplite|armor_heavy|shield_heavy|helmet_open|template_unit_champion_infantry_spearman">
   <Identity>
     <Civ>spart</Civ>
     <Lang>greek</Lang>
     <SelectionGroupName>units/spart/champ_perioikoi</SelectionGroupName>
-    <GenericName>Hoplite Perioikoi Spartiate</GenericName>
+    <GenericName>Champion Perioikoi Hoplite</GenericName>
     <SpecificName>Hoplítēs Períoikos</SpecificName>
+    <VisibleClasses datatype="tokens">Perioikoi</VisibleClasses>
+    <Tooltip>Veteran Perioikoi distinguished through military service. Increases the male Helot limit by 1. Can use the Phalanx formation.</Tooltip>
     <Icon>units/spart/perioikoi_champ.png</Icon>
   </Identity>
   <Promotion disable=""/>

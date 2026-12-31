@@ -1,12 +1,14 @@
 {
-	"type": "range",
-	"radius": 30,
-	"affects": ["Legionary","Centurion"],
-	"modifications": [
-		{ "value": "UnitMotion/WalkSpeed", "multiply": 1.1 }
-	],
-	"auraName": "Centurion Maneuvers",
-	"showDescription": 1,
-	"auraDescription": "Marian Legionaries and Centurions +10% movement speed.",
-	"overlayIcon": "art/textures/ui/session/auras/speed_bonus.png"
+  "type": "range",
+  "radius": 30,
+  "affects": ["Legionary", "Centurion"],
+  "modifications": [
+    { "value": "UnitMotion/WalkSpeed", "multiply": 1.1 },
+    { "value": "Builder/Rate", "multiply": 1.2 }
+  ],
+  "auraName": "Legionary Discipline",
+  "showDescription": 1,
+  "auraDescription": "Nearby Legionaries and Centurions move 10% faster. Legionaries construct and repair buildings 20% faster.",
+  "overlayIcon": "art/textures/ui/session/auras/speed_bonus.png",
+  "stackable": false
 }

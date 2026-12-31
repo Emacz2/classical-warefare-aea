@@ -1,0 +1,12 @@
+{
+  "genericName": "Raider Plunder",
+  "autoResearch": true,
+  "affects": ["Raider"],
+  "modifications": [
+    { "value": "Looter/Resource/food", "multiply": 1.25 },
+    { "value": "Looter/Resource/wood", "multiply": 1.25 },
+    { "value": "Looter/Resource/stone", "multiply": 1.25 },
+    { "value": "Looter/Resource/metal", "multiply": 1.25 }
+  ],
+  "tooltip": "Raiders collect 25% more food, wood, stone and metal from defeated enemies. Carried resources and experience are unchanged."
+}

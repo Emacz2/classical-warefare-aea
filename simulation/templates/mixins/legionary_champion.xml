@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Entity>
+  <Builder replace="">
+    <Rate>1.25</Rate>
+    <Entities datatype="tokens">
+      structures/rome/army_camp
+      structures/rome/wallset_siege
+    </Entities>
+  </Builder>
+  <Identity>
+    <VisibleClasses datatype="tokens">Legionary Builder</VisibleClasses>
+    <Tooltip>Can construct Army Camps and Siege Walls. Builds and repairs 25% faster than a standard builder.</Tooltip>
+  </Identity>
+</Entity>
