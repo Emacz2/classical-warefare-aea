@@ -22,6 +22,7 @@
   <Trainer>
     <Entities datatype="tokens">
       units/{civ}/support_female_citizen
+      units/{civ}/infantry_spearman_b
       units/{civ}/helot_javelineer
       units/{civ}/helot_stone_thrower
       units/{civ}/cavalry_spearman_p
