@@ -838,7 +838,7 @@ export class ExpertDecisionController
 		const bank = Math.max(0, Number(gameState.getResources().wood) || 0);
 		const local = Math.max(0, Number(woodsite && woodsite.localWoodAmount) || 0);
 		const income = Math.max(0, Number(woodContinuity && woodContinuity.delivered && woodContinuity.delivered.rate) || Number(wood.income) || 0);
-		const accessible = Math.max(0, Number(wood.ownAccessible) || 0) + Math.max(0, Number(wood.neutralAccessible) || 0);
+		const accessible = Math.max(0, Number(wood.ownAccessible) || 0);
 		const criticalStock = wood.status === "critical" &&
 			(accessible <= (Number(policy.strategyWoodPivotMaximumAccessibleWood) || 900) ||
 			 local <= (Number(policy.strategyWoodPivotMaximumLocalWood) || 500));
@@ -848,7 +848,9 @@ export class ExpertDecisionController
 		const poorStock = criticalStock || severeShortStock;
 		const poorFlow = this.woodIncomeStalled || income <= (Number(policy.strategyWoodPivotMaximumIncomeRate) || 9);
 		const poorBank = bank <= (Number(policy.strategyWoodPivotMaximumWoodBank) || 350);
-		if (!(poorStock && poorBank && poorFlow))
+		const exhausted = this.woodIncomeStalled && this.woodZeroActiveSeconds >= 60 &&
+			now - this.woodLastDeliveryAt >= 60 && accessible === 0 && local === 0;
+		if (!exhausted && !(poorStock && poorBank && poorFlow))
 			return false;
 
 		this.strategyPivotedFrom = doctrine.id;
@@ -872,7 +874,7 @@ export class ExpertDecisionController
 		// fast-Town recovery lane. This is crucial on the exact sparse Steppe case where
 		// 14.95 rolled P2 Tech Push yet still tried to behave like a normal two-Barracks map.
 		const adapted = p1RushDoctrine ? doctrine.id + "->p2_tech_push" : doctrine.id + "->wood-recovery";
-		aiWarn("[EXPERT-STRATEGY] ADAPT " + adapted + " reason=wood-scarcity" +
+		aiWarn("[EXPERT-STRATEGY] ADAPT " + adapted + (exhausted ? " reason=owned-wood-exhausted" : " reason=wood-scarcity") +
 			" bank=" + Math.round(bank) + " accessible=" + Math.round(accessible) +
 			" local=" + Math.round(local) + " income=" + income.toFixed(1));
 		return true;
@@ -5663,15 +5665,11 @@ export class ExpertDecisionController
 	{
 		const policy = mergePolicy(this.strategyPolicyOverrides(gameState));
 		if (!gameState.currentPhase || gameState.currentPhase() !== 1 ||
-		    (Number(gameState.ai.elapsedTime) || 0) < (Number(policy.phase2EmergencyFieldExpansionTime) || 330) ||
-		    this.builtByClass(gameState, "Barracks").length < 2)
+		    (Number(gameState.ai.elapsedTime) || 0) < (Number(policy.phase2EmergencyFieldExpansionTime) || 330))
 			return frame;
 		const natural = frame && frame.state && frame.state.food ? frame.state.food : undefined;
 		const naturalRatio = natural && Number.isFinite(Number(natural.territoryNaturalRatio)) ? Number(natural.territoryNaturalRatio) : 0;
 		const naturalRemaining = natural ? Math.max(0, Number(natural.totalNaturalRemaining) || 0) : 0;
-		// IT14.74: the old P2 safety floor was itself bypassing the natural-food contract.
-		if (naturalRemaining > 0 && naturalRatio > Number(policy.territoryNaturalFarmTransitionRatio || 0.25))
-			return frame;
 		const target = Math.max(1, Number(policy.phase2AbsoluteMinimumFields) || 6);
 		// A controller field task is represented by the field queue before placement and by
 		// a foundation after placement. Counting activeFieldTasks as well would double-count
@@ -5689,13 +5687,18 @@ export class ExpertDecisionController
 		const now = Number(gameState.ai.elapsedTime) || 0;
 		// IT14.69: remember only the pathological "exactly one field short and no legal
 		// touching slot" state. Normal six-field builds never enter this timer.
-		if (pipeline === target - 1 && open <= 0)
+		if (pipeline === target - 1 && farmCapacity && farmCapacity.known && open <= 0)
 		{
 			if (!Number.isFinite(Number(this.phase2FiveFieldDeadlockSince)) || this.phase2FiveFieldDeadlockSince < -90000)
 				this.phase2FiveFieldDeadlockSince = now;
 		}
 		else
 			this.phase2FiveFieldDeadlockSince = -99999;
+		// Track missing capacity even with one barracks and untouched berries.
+		// Keep the existing rules for forcing actual field construction.
+		if (this.builtByClass(gameState, "Barracks").length < 2 ||
+		    (naturalRemaining > 0 && naturalRatio > Number(policy.territoryNaturalFarmTransitionRatio || 0.25)))
+			return frame;
 		if (open <= 0)
 		{
 			const farmsteadPipeline = this.builtByClass(gameState, "Farmstead").length + this.foundationsByClass(gameState, "Farmstead").length;
@@ -5861,6 +5864,11 @@ export class ExpertDecisionController
 			ready = true, lane = "absolute-7m";
 		else if (woodScarcityPhaseEscape)
 			ready = true, lane = "wood-scarcity-pivot";
+		else if (barracks === 1 && fields === 5 && fieldPipeline === 5 && now >= 480 && pop >= 90 &&
+		         frame && frame.state && frame.state.food && frame.state.food.fieldCapacityKnown &&
+		         openFieldSlots === 0 && fiveFieldDeadlockAge >= 30 && coverage >= 0.85 &&
+		         this.farmsteadPlacementFailures >= 3)
+			ready = true, lane = "one-barracks-five-field-recovery";
 		else if (p3GeometryPhaseEscape)
 			ready = true, lane = "p3-geometry-failsafe";
 		else if (productionReady && fiveFieldLayoutEscape && pop >= policy.phase2AbsolutePopulation)
@@ -6274,12 +6282,8 @@ export class ExpertDecisionController
 		if (this.initialWoodSelection && this.initialWoodSelection.position)
 			return;
 		const policy = mergePolicy();
-		// IT14.97: "best opening forest" means the best same-land forest we can
-		// economically service from a legal Storehouse in our territory. IT14.93's
-		// selector was still fed OWN trees only, so sparse maps could pick a 300-500
-		// IT15.8.11: score a safely serviceable neutral border forest too. The
-		// Storehouse itself must still pass the owned-territory legality test below.
-		const collect = allowNeutralWood => collectInitialWoodCandidates(gameState, {
+		// Neutral forest belongs in expansion planning only.
+		const trees = collectInitialWoodCandidates(gameState, {
 			"getLandAccess": getLandAccess,
 			"isSupplyFull": isSupplyFull,
 			"territoryMap": this.HQ.territoryMap,
@@ -6287,10 +6291,9 @@ export class ExpertDecisionController
 			"accessIndex": accessIndex,
 			"playerId": PlayerID,
 			"searchRadius": Number(policy.openingWoodSearchRadius) || 180,
-			"allowNeutralWood": !!allowNeutralWood,
+			"allowNeutralWood": false,
 			"frontierWoodDistance": Number(policy.frontierWoodRecognitionDistance) || 25
 		});
-		let trees = collect(true);
 		const choose = candidates => selectInitialWoodWorksite(candidates, cc.position(), {
 			"radius": Number(policy.openingWoodClusterRadius) || 40,
 			"approachWeight": Number(policy.openingWoodApproachWeight) || 0.35,
@@ -6339,7 +6342,7 @@ export class ExpertDecisionController
 			const minimum = Math.max(1, Number(policy.openingWoodMinimumSustainableAmount) || 800);
 			return { ...site, legalStorehousePosition: [...legalPosition], legalStorehouseOffset: legalOffset,
 				ownWoodAmount: ownWood, neutralWoodAmount: neutralWood,
-				sustainable: Number(site.forestWoodAmount || site.localWoodAmount) >= minimum,
+				sustainable: ownWood >= minimum,
 				effectiveOpeningScore: (Number(site.score) || 0) - legalOffset * (Number(policy.openingWoodLegalOffsetWeight) || 6) };
 		};
 
@@ -6351,8 +6354,7 @@ export class ExpertDecisionController
 			return;
 		}
 
-		const sustainable = ranked.filter(site => Number(site.forestWoodAmount || site.localWoodAmount) >=
-			Math.max(1, Number(policy.openingWoodMinimumSustainableAmount) || 800));
+		const sustainable = ranked.filter(site => site.sustainable);
 		const pool = sustainable.length ? sustainable : ranked;
 		pool.sort((a, b) => b.effectiveOpeningScore - a.effectiveOpeningScore ||
 			b.localWoodAmount - a.localWoodAmount || a.approachDistance - b.approachDistance);
@@ -9553,6 +9555,65 @@ export class ExpertDecisionController
 			ownPopulation: gameState.getPopulation(), desiredSiege: escalatedSiege, p2EscalationLevel: escalation };
 	}
 
+	// Only offer sites for an already funded expansion. The trees are placement
+	// hints, never worker targets. Actual ownership is checked again at gather time.
+	borderWoodStorehouse(gameState, ccPos, accessIndex, emptyOpening = false)
+	{
+		const wood = this.resourceForecast?.resources?.wood;
+		if (!emptyOpening && (!wood || !(wood.ownAccessible <= 450) || (!this.woodIncomeStalled && wood.status !== "critical")))
+			return undefined;
+		const type = gameState.applyCiv(BUILDING_SPECS.storehouse.template);
+		const influence = gameState.getTemplate(type)?.get?.("TerritoryInfluence");
+		const reach = Math.min(20, Number(influence?.Radius) - 3);
+		if (!(reach >= 10 && Number(influence?.Weight) > 0))
+			return undefined;
+		const map = this.HQ.territoryMap;
+		const trees = [];
+		for (const tree of gameState.getResourceSupplies("wood").values())
+		{
+			const position = entityPosition(tree);
+			if (!position || SquareVectorDistance(position, ccPos) > 155 * 155 ||
+			    map.getOwner(position) !== 0 || getLandAccess(gameState, tree) !== accessIndex)
+				continue;
+			const weight = Number(tree.resourceSupplyAmount());
+			if (weight > 0)
+				trees.push({ position, weight, generic: "wood", distance: SquareVectorDistance(position, ccPos) });
+		}
+		trees.sort((a, b) => a.distance - b.distance);
+		const stores = this.builtByClass(gameState, "Storehouse");
+		const sampled = [];
+		let best;
+		for (const tree of trees)
+		{
+			if (sampled.some(pos => SquareVectorDistance(pos, tree.position) < 12 * 12))
+				continue;
+			sampled.push(tree.position);
+			const nearby = trees.filter(t => SquareVectorDistance(t.position, tree.position) <= 4 * reach * reach);
+			const candidates = [];
+			for (let r = 10; r <= reach; r += 4)
+				for (let i = 0; i < 16; ++i)
+				{
+					const angle = i * Math.PI / 8;
+					const pos = [tree.position[0] + r * Math.cos(angle), tree.position[1] + r * Math.sin(angle)];
+					if (pos.some(v => v < 0) || map.getOwner(pos) !== PlayerID ||
+					    gameState.ai.accessibility.getAccessValue(pos) !== accessIndex ||
+					    stores.some(store => SquareVectorDistance(store.position(), pos) < 24 * 24))
+						continue;
+					const amount = nearby.reduce((sum, t) => sum +
+						(SquareVectorDistance(t.position, pos) <= reach * reach ? t.weight : 0), 0);
+					if (amount >= 500)
+						candidates.push({ pos, amount });
+				}
+			candidates.sort((a, b) => b.amount - a.amount);
+			if (candidates.length && (!best || candidates[0].amount > best.amount))
+				best = { amount: candidates[0].amount, candidates: candidates.map(c => c.pos),
+					worksiteAnchor: tree.position, resourcePoints: nearby.slice(0, 48) };
+			if (sampled.length >= 16)
+				break;
+		}
+		return best;
+	}
+
 	frontierResourceAnchors(gameState, ccPos, accessIndex)
 	{
 		const policy = mergePolicy();
@@ -9577,7 +9638,8 @@ export class ExpertDecisionController
 				if (distance < policy.forwardAnchorMinimumCCDistance || distance > policy.forwardAnchorMaximumCCDistance)
 					continue;
 				const amount = Math.max(0, Number(supply.resourceSupplyAmount()) || 0);
-				const classBonus = generic === "food" ? 900 : generic === "wood" ? 700 : 500;
+				const classBonus = generic === "food" ? 900 : generic === "wood" ?
+					(this.woodIncomeStalled ? 6500 : 700) : 500;
 				anchors.push({ position: pos, generic, score: classBonus + amount - 2 * distance });
 			}
 		}
@@ -9651,9 +9713,10 @@ export class ExpertDecisionController
 		// even before its current local bank reaches an old absolute threshold.
 		const legacyWoodScarcity = !forecastWoodComfortable && (fundedWoodExpansion || criticalWood ||
 			(lowWood && (lowNatural || recentFailure || expansionStatus || woodCrisis)));
-		const active = forecastCritical || legacyWoodScarcity || longHaul || frontierFood >= 300;
+		const exhausted = this.woodIncomeStalled && this.woodZeroActiveSeconds >= 30 && criticalWood;
+		const active = exhausted || forecastCritical || legacyWoodScarcity || longHaul || frontierFood >= 300;
 		return { active, localWood, natural, status, recentFailure, failureCount, woodCrisis, fundedWoodExpansion, forecastCritical,
-			longHaul, frontierFood, primaryResource: forecastNeed ? forecastNeed.type :
+			longHaul, frontierFood, primaryResource: exhausted ? "wood" : forecastNeed ? forecastNeed.type :
 				lowWood || woodCrisis || longHaul ? "wood" : frontierFood >= 300 || lowNatural ? "food" : "wood" };
 	}
 
@@ -12452,55 +12515,66 @@ export class ExpertDecisionController
 		const taskId = kind === "field" ? this.newTaskId(kind) : (this.activeTaskByKind[kind] || this.newTaskId(kind));
 		let request;
 		const geometry = readTemplateGeometry(gameState, kind);
+		const claim = kind === "storehouse" && action.role === "expansion" && placementFailures % 2 === 0 &&
+			this.borderWoodStorehouse(gameState, cc.position(), accessIndex);
 		if (kind === "storehouse" && (action.role || "primary") === "primary" &&
 		    this.builtByClass(gameState, "Storehouse").length === 0)
 		{
 			if (!this.initialWoodSelection || !this.initialWoodSelection.position)
-				return undefined;
-			const recovery = Math.max(0, Number(this.openingStorehouseRecoveryCount) || 0,
-				Number(this.placementFailureCounts["storehouse:primary"]) || 0);
-			const rawSites = [this.initialWoodSelection, ...(this.initialWoodSelection.ranked || [])]
-				.filter(site => site && Array.isArray(site.position));
-			const seenSites = new Set();
-			const ranked = rawSites.filter(site => {
-				const key = site.position[0].toFixed(2) + ":" + site.position[1].toFixed(2);
-				if (seenSites.has(key)) return false;
-				seenSites.add(key); return true;
-			}).slice(0, recovery >= 2 ? 8 : recovery >= 1 ? 4 : 1);
-			const distances = recovery >= 2 ? [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40] :
-				recovery >= 1 ? [0, 4, 8, 12, 16, 20, 24, 28, 32, 36] : [0, 4, 8, 12, 16, 20, 24, 28, 32];
-			const angleCount = recovery >= 2 ? 48 : 32;
-			const candidates = [];
-			const candidateWoodSites = [];
-			for (const site of ranked)
 			{
-				if (Array.isArray(site.legalStorehousePosition))
-				{
-					candidates.push([...site.legalStorehousePosition]);
-					candidateWoodSites.push({ ...site, "resourcePoints": this.resourcePlacementPoints(gameState, site.treeIds || []) });
-				}
-				const siteCandidates = initialStorehousePlacementCandidates({ "action": "SELECT_INITIAL_WOODSITE", ...site }, { distances, angleCount });
-				candidates.push(...siteCandidates);
-				for (let i = 0; i < siteCandidates.length; ++i)
-					candidateWoodSites.push({ ...site, "resourcePoints": this.resourcePlacementPoints(gameState, site.treeIds || []) });
+				const opening = this.borderWoodStorehouse(gameState, cc.position(), accessIndex, true);
+				if (!opening)
+					return undefined;
+				request = { ...opening, kind, templateRadius: geometry.radius, resourceGeneric: "wood",
+					openingStorehouse: true, storehouseFarmEdgeRelax: true, ccAnchor: cc.position() };
 			}
-			request = {
-				kind, "templateRadius": geometry.radius, candidates, candidateWoodSites,
-				"worksiteAnchor": ranked[0].position, "selectedTreeIds": [...(ranked[0].treeIds || [])],
-				"resourcePoints": this.resourcePlacementPoints(gameState, ranked[0].treeIds || []),
-				// IT14.72: the opening Storehouse is a wood-edge building, not a farm-
-				// district building. Score legal candidates away from the berry/future-
-				// field core while keeping the same selected wood patch.
-				"openingStorehouse": true,
-				// The opening Storehouse may use the Farmstead district edge, but the
-				// exact reserved Field rectangles remain protected below.
-				"storehouseFarmEdgeRelax": true,
-				"foodDistrictAnchor": foodObservation && Array.isArray(foodObservation.center) ? [...foodObservation.center] : undefined,
-				"ccAnchor": cc && cc.position ? [...cc.position()] : undefined
-			};
-			if (recovery > 0)
-				aiWarn("[EXPERT-WOOD] opening storehouse recovery=" + recovery + " sites=" + ranked.length +
-					" candidates=" + candidates.length);
+			else
+			{
+				const recovery = Math.max(0, Number(this.openingStorehouseRecoveryCount) || 0,
+					Number(this.placementFailureCounts["storehouse:primary"]) || 0);
+				const rawSites = [this.initialWoodSelection, ...(this.initialWoodSelection.ranked || [])]
+					.filter(site => site && Array.isArray(site.position));
+				const seenSites = new Set();
+				const ranked = rawSites.filter(site => {
+					const key = site.position[0].toFixed(2) + ":" + site.position[1].toFixed(2);
+					if (seenSites.has(key)) return false;
+					seenSites.add(key); return true;
+				}).slice(0, recovery >= 2 ? 8 : recovery >= 1 ? 4 : 1);
+				const distances = recovery >= 2 ? [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40] :
+					recovery >= 1 ? [0, 4, 8, 12, 16, 20, 24, 28, 32, 36] : [0, 4, 8, 12, 16, 20, 24, 28, 32];
+				const angleCount = recovery >= 2 ? 48 : 32;
+				const candidates = [];
+				const candidateWoodSites = [];
+				for (const site of ranked)
+				{
+					if (Array.isArray(site.legalStorehousePosition))
+					{
+						candidates.push([...site.legalStorehousePosition]);
+						candidateWoodSites.push({ ...site, "resourcePoints": this.resourcePlacementPoints(gameState, site.treeIds || []) });
+					}
+					const siteCandidates = initialStorehousePlacementCandidates({ "action": "SELECT_INITIAL_WOODSITE", ...site }, { distances, angleCount });
+					candidates.push(...siteCandidates);
+					for (let i = 0; i < siteCandidates.length; ++i)
+						candidateWoodSites.push({ ...site, "resourcePoints": this.resourcePlacementPoints(gameState, site.treeIds || []) });
+				}
+				request = {
+					kind, "templateRadius": geometry.radius, candidates, candidateWoodSites,
+					"worksiteAnchor": ranked[0].position, "selectedTreeIds": [...(ranked[0].treeIds || [])],
+					"resourcePoints": this.resourcePlacementPoints(gameState, ranked[0].treeIds || []),
+					// IT14.72: the opening Storehouse is a wood-edge building, not a farm-
+					// district building. Score legal candidates away from the berry/future-
+					// field core while keeping the same selected wood patch.
+					"openingStorehouse": true,
+					// The opening Storehouse may use the Farmstead district edge, but the
+					// exact reserved Field rectangles remain protected below.
+					"storehouseFarmEdgeRelax": true,
+					"foodDistrictAnchor": foodObservation && Array.isArray(foodObservation.center) ? [...foodObservation.center] : undefined,
+					"ccAnchor": cc && cc.position ? [...cc.position()] : undefined
+				};
+				if (recovery > 0)
+					aiWarn("[EXPERT-WOOD] opening storehouse recovery=" + recovery + " sites=" + ranked.length +
+						" candidates=" + candidates.length);
+			}
 		}
 		else if (kind === "storehouse" && this.builtByClass(gameState, "Storehouse").length === 1 &&
 		    (Number(gameState.ai.elapsedTime) || 0) - (Number(this.lastStorehouseCompletedAt) || -99999) <
@@ -12510,6 +12584,12 @@ export class ExpertDecisionController
 			// zero-cutter handoff means the district failed. Give the selected opening
 			// forest time to establish before paying for another dropsite.
 			return undefined;
+		}
+		else if (claim)
+		{
+			request = { ...claim, kind, templateRadius: geometry.radius, resourceGeneric: "wood",
+				minimumAverageDistanceGain: 2, storehouseFarmEdgeRelax: true };
+			aiWarn("[EXPERT-WOOD] border storehouse attempt potential=" + claim.amount);
 		}
 		else if (kind === "storehouse" && action.role === "resource_service")
 		{
@@ -16950,6 +17030,11 @@ export class ExpertDecisionController
 		if (this.lastUpdateTurn === gameState.ai.playedTurn)
 			return true;
 		this.lastUpdateTurn = gameState.ai.playedTurn;
+		if (!this.versionLogged)
+		{
+			aiWarn("[EXPERT] version=15.8.5 player=" + PlayerID);
+			this.versionLogged = true;
+		}
 		let doctrine = this.ensureStrategicDoctrine(gameState);
 		if (this.normalizeRushRecoveryStrategy(gameState))
 			doctrine = this.ensureStrategicDoctrine(gameState);

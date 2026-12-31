@@ -1,0 +1,24 @@
+Petra Expert 15.8.5
+Built from 15.8.44c. New numbering begins here. Next release 15.8.6.
+Replace the petra directory with this copy. Start a fresh match.
+Look for [EXPERT] version=15.8.5 in the game log.
+
+Opening forest scores use owned trees only. No neutral gathering exception.
+When owned timber is scarce, an existing storehouse build can search for owned
+positions near neutral trees. Requires positive territory weight and enough
+radius to reach at least 500 potential wood within 20 m. Border growth is
+estimated. Workers must wait for actual ownership. Frontier construction
+favors wood during an outage. Existing building legality and budget checks apply.
+
+After 60 seconds without active cutters or deliveries and zero local and
+accessible owned wood, a stalled Village economy can pivot even above 350
+banked wood. Live rush and existing phase safety checks still apply.
+After 8 minutes and 90 population, a five-field economy with no open slots
+can request barracks two with 600 food and wood income of at least 8/s.
+With one barracks, 30 seconds of blocked layout, three farmstead failures
+and 85% phase coverage, Town can be considered independently.
+Economic multipliers and hero population handling unchanged.
+
+Validation uses mocked game state, including the 735-second Athens snapshot.
+No live game run. Check the opening wood selection, first border expansion,
+wood deliveries, Town timing and champion unlock in the next match.

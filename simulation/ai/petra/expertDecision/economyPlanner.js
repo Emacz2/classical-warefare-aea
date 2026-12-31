@@ -679,8 +679,11 @@ function planEconomy(rawState, overrides = {}) {
   // Six completed, supported Fields are the durable launch proof. Do not make the
   // Barracks wait another minute for measured income to catch up while newly staffed
   // Fields are already the physical capacity the rule asked for.
-  const secondCapacityReady = farm.naturalFirstHold ? (secondEarlyReady && woodProductionReady) :
-    (secondPermanentFoodReady && secondLayoutReady && woodProductionReady);
+  const constrainedLayout = state.phase === 1 && state.time >= 480 && state.population.used >= 90 &&
+    state.structures.field === 5 && fieldPipeline === 5 && state.food.fieldCapacityKnown &&
+    state.food.openFieldSlots === 0 && state.resources.food >= 600 && measuredWood >= 8;
+  const secondCapacityReady = woodProductionReady && (constrainedLayout ||
+    (farm.naturalFirstHold ? secondEarlyReady : secondPermanentFoodReady && secondLayoutReady));
 
   // IT14.75: Barracks #2 is NOT allowed to manufacture farm topology.
   // The shared permanent-food planner owns Farmstead expansion and must first fill
