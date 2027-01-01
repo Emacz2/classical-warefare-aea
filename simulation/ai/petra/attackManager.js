@@ -1579,12 +1579,15 @@ AttackManager.prototype.expertP1RushLaunchDecision = function(gameState, attack)
 		(!defendedTarget || enemyPop <= attackers * Math.max(1.1, mainBase ?
 			(Number(policy.expertP1TimingMainBaseEnemyPopPerAttacker) || 1.60) :
 			(Number(policy.expertP1DefendedEnemyPopPerAttacker) || 2.15)));
-	// IT14.99: Early-P1 gets one timing-window escape. If the preferred upgrade did
-	// not finish but the actual army has reached its intended mass and the local fight
-	// is favorable, do not cancel a 22-v-10 opportunity merely because package=missing.
-	const earlyFallbackWindow = !lateP1 && now >= deadline - Math.max(0, Number(policy.expertEarlyP1RushMassFallbackSeconds) || 25);
-	const earlyMassFallback = earlyFallbackWindow && attackers >= targetArmy;
-	const packageReady = upgradeReady || (!greekHopliteCiv && (earlyMassFallback || (lateP1 && attackers >= fixedLateMinimum)));
+	// A missing upgrade may be waived only for a live, exposed target.
+	// Use the reinforcement estimate and a larger margin than an upgraded army.
+	const earlyMassFallback = !lateP1 && !upgradeReady && greekHopliteCiv &&
+		!mainBase && !gameState.ai.HQ.expertDecisionController?.expertDefenseState?.active &&
+		attack.target && attack.target.id && gameState.getEntityById(attack.target.id())?.owner() === attack.targetPlayer &&
+		attackers >= Math.max(targetArmy, equivalentDefenders + policy.expertEarlyP1ExposedLead,
+			Math.ceil(equivalentDefenders * policy.expertEarlyP1ExposedRatio)) &&
+		popSafe && attackers >= knownArmyNeeded;
+	const packageReady = upgradeReady || earlyMassFallback;
 	const favorable = attackers > 0 && (!lateP1 || attackers >= fixedLateMinimum) &&
 		attackers >= localNeeded && attackers >= knownArmyNeeded && popSafe;
 	const logEvery = Math.max(5, Number(policy.expertP1RushGateLogSeconds) || 12);
@@ -1622,7 +1625,7 @@ AttackManager.prototype.expertP1RushLaunchDecision = function(gameState, attack)
 		return { launch: false, reason, attackers, defenders, nearbyReinforcements, distantReserve, productionHubs, knownEnemyCombat, enemyPop, staticDefenses,
 			needed: Math.max(lateP1 ? fixedLateMinimum : 0, localNeeded, knownArmyNeeded), upgradeReady: packageReady };
 	}
-	if (shouldLog)
+	if (shouldLog || earlyMassFallback)
 	{
 		this.expertLastP1RushGateLog = now;
 		aiWarn("[EXPERT-RUSH-GATE] launch plan=" + attack.name + " strategy=" + doctrine.id +
@@ -1630,7 +1633,7 @@ AttackManager.prototype.expertP1RushLaunchDecision = function(gameState, attack)
 			" enemyPop=" + enemyPop + " static=" + staticDefenses + " needed=" + Math.max(lateP1 ? fixedLateMinimum : 0, localNeeded, knownArmyNeeded) +
 			" package=" + (earlyMassFallback ? upgradeLabel + "+mass-fallback" : upgradeLabel));
 	}
-	return { launch: true, reason: "advantage", attackers, defenders, nearbyReinforcements, distantReserve, productionHubs, knownEnemyCombat, enemyPop, staticDefenses,
+	return { launch: true, reason: earlyMassFallback ? "exposed-before-melee" : "advantage", attackers, defenders, nearbyReinforcements, distantReserve, productionHubs, knownEnemyCombat, enemyPop, staticDefenses,
 		needed: Math.max(lateP1 ? fixedLateMinimum : 0, localNeeded, knownArmyNeeded), upgradeReady: packageReady };
 };
 

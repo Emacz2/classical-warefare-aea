@@ -1,0 +1,35 @@
+Petra Expert 15.8.9 | Worker movement and Early P1
+Based on 15.8.8. This file describes the current release. The older
+IT15.8.9_CHANGE_REPORT and STATIC TEST REPORT are historical.
+
+Replace the petra folder with this one and start a new match.
+Confirm [EXPERT] version=15.8.9 and check the selected strategy.
+
+Workers
+* A temporary fifth farmer reserves a slot for 25 seconds. A valid ongoing
+  order can renew the assignment. Count incoming workers when picking fields.
+* For normal and fallback wood orders, prefer the live tree when it still
+  has wood, is accessible, owned, safe and served by a nearby dropsite.
+* Compare field-to-field and tree-to-tree changes during GATHER.APPROACHING
+  in [EXPERT-LIVE]. Logged orders can repeat within an update.
+
+Early P1
+* One wood adjustment per rush, starting when the force reaches 60% of
+  target with at least five fields, the civilian baseline, an owned serviced
+  wood source and fewer than eight civilian cutters. Thresholds are 350+
+  food and at most 150 wood, or 500+ food and at most 220 wood.
+* Raise the CC target by up to four civilians, or six with 500+ food.
+  Direct new civilians to wood and allow up to two temporary farmers to help.
+  Ends at 105 seconds, 500 wood, below 250 food, home defense, recovery,
+  phase change or a different strategy. Does not delay attack authorization.
+  Check [EXPERT-RUSH-WOOD] start, assigned and released.
+* Athens, Sparta and Thebes can launch Early P1 before Melee I against
+  a live exposed target with the full planned force, a 30% local advantage
+  and at least four extra attackers over weighted opposition. Still check
+  reinforcement estimates, population safety, static defenses and home defense.
+  Check [EXPERT-AUTH] for rush:exposed-before-melee.
+* No change to Late P1 launch rules, captured buildings or economic bonus.
+
+All 14 Node test suites and 60 JavaScript syntax checks passed. Tests use
+mocked simulation state, including force counts from the previous replay.
+Live match performance remains unverified.

@@ -938,6 +938,95 @@ export class ExpertDecisionController
 		return true;
 	}
 
+	// One bounded mobilization allowance. Count only civilian cutters because
+	// citizen-soldiers may leave the woodline on the very next update.
+	updateRushWood(gameState, doctrine, accessIndex)
+	{
+		const now = gameState.ai.elapsedTime;
+		const manager = this.HQ.attackManager;
+		const bank = gameState.getResources();
+		const pulse = this.rushWood;
+		if (pulse && !pulse.active)
+			return;
+		if (gameState.currentPhase() !== 1 || doctrine.id !== "early_p1_rush" ||
+		    manager?.expertRushRecoveryMode || this.expertDefenseState?.active ||
+		    pulse && (now >= pulse.until || bank.food < 250 || bank.wood >= 500))
+		{
+			if (pulse)
+			{
+				pulse.active = false;
+				aiWarn("[EXPERT-RUSH-WOOD] released t=" + Math.round(now) + " bank=" + bank.food + "/" + bank.wood);
+			}
+			return;
+		}
+		if (pulse)
+		{
+			if (bank.food >= 500 && bank.wood <= 220 && pulse.cap < pulse.limit)
+				pulse.cap = pulse.limit;
+			return;
+		}
+		// A steep shortage gets a smaller head start before the normal surplus trigger.
+		const urgent = bank.wood <= 150 && bank.food >= 350;
+		if (!manager || manager.expertRushHasLaunched || (!urgent && (bank.food < 500 || bank.wood > 220)))
+			return;
+		const rush = manager.upcomingAttacks?.[AttackPlan.TYPE_RUSH]?.find(plan =>
+			plan.expertAuthorityOwned && plan.unitCollection?.length >= Math.ceil(doctrine.rushSize * 0.6));
+		if (!rush)
+			return;
+		const civilians = [...gameState.getOwnUnits().values()].filter(e =>
+			hasClass(e, "Civilian") && !hasClass(e, "CitizenSoldier") && !hasClass(e, "Cavalry"));
+		const base = Number(doctrine.softCivilianCap) || 34;
+		if (civilians.length < base || this.builtByClass(gameState, "Field").length < 5)
+			return;
+		const cutters = civilians.filter(e => {
+			const id = currentTargetId(e);
+			if (!Number.isFinite(id) || !e.unitAIState?.()?.includes(".GATHER."))
+				return false;
+			const tree = gameState.getEntityById(id);
+			return tree?.resourceSupplyType?.()?.generic === "wood" && entityPosition(tree) &&
+				this.HQ.territoryMap.getOwner(tree.position()) === PlayerID && tree.resourceSupplyAmount() > 0;
+		}).length;
+		if (cutters >= 8 || !this.findUsableServicedWoodWorksite(gameState, accessIndex))
+			return;
+		const extra = Math.min(bank.food < 500 ? 4 : 6, 8 - cutters);
+		this.rushWood = { active: true, until: now + 105, base, cap: base + extra, limit: base + Math.min(6, 8 - cutters), ids: [] };
+		aiWarn("[EXPERT-RUSH-WOOD] start t=" + Math.round(now) + " cutters=" + cutters +
+			" cap=" + (base + extra) + " army=" + rush.unitCollection.length);
+	}
+
+	rushWoodCrew(gameState, roster, byId)
+	{
+		const pulse = this.rushWood;
+		if (!pulse?.active)
+			return new Set();
+		const ids = new Set(pulse.ids.filter(id => byId.has(String(id))));
+		// Keep established farmers and berry crews. Up to two temporary overflow
+		// workers can help immediately while new CC trainees arrive.
+		let borrowed = roster.filter(e => e.ordinal <= pulse.base && ids.has(Number(e.id))).length;
+		for (const entry of roster)
+		{
+			const ent = byId.get(entry.id);
+			if (!ent || ids.has(ent.id()) || ent.getMetadata(PlayerID, TASK_KEY) !== undefined ||
+			    ent.getMetadata(PlayerID, PENDING_JOB_METADATA) !== undefined ||
+			    ent.getMetadata(PlayerID, EXPERT_FUTURE_FARM_TASK) !== undefined ||
+			    ent.getMetadata(PlayerID, NATURAL_FOOD_LOCK) !== undefined ||
+			    Number.isFinite(Number(ent.getMetadata(PlayerID, FARM_LOCK))))
+				continue;
+			if (entry.ordinal <= pulse.base)
+			{
+				if (borrowed >= 2 || !(ent.getMetadata(PlayerID, "expertOverflowUntil") > gameState.ai.elapsedTime))
+					continue;
+				++borrowed;
+			}
+			if (ids.size >= pulse.cap - pulse.base + 2)
+				break;
+			ids.add(ent.id());
+			aiWarn("[EXPERT-RUSH-WOOD] assigned civilian=" + ent.id());
+		}
+		pulse.ids = [...ids];
+		return ids;
+	}
+
 	strategyPolicyOverrides(gameState)
 	{
 		const doctrine = this.ensureStrategicDoctrine(gameState);
@@ -962,6 +1051,8 @@ export class ExpertDecisionController
 		}
 		// IT14.52: a live rush may protect its launch timing, but once the army actually
 		// leaves home the worker-aura Temple becomes an immediate economic follow-up.
+		if (this.rushWood?.active && phase === 1 && doctrine.id === "early_p1_rush")
+			base = { ...base, civilianCap: this.rushWood.cap, targetWoodCivilians: 8, maxDynamicWoodCivilians: 8 };
 		if (attacks && attacks.expertRushHasLaunched)
 			return { ...base, p1TemplePopulation: 48, p1TempleMinimumFieldPipeline: 2 };
 		return base;
@@ -1012,7 +1103,7 @@ export class ExpertDecisionController
 		// More civilians are allowed only as a small recovery band when the existing
 		// food network has real open capacity and workers are already being used well.
 		const policy = mergePolicy(this.strategyPolicyOverrides(gameState));
-		const globalCap = Math.max(1, Number(this.strategyPolicyOverrides(gameState).civilianCap) || 50);
+		const globalCap = Math.max(1, Number(policy.civilianCap) || 50);
 		const doctrine = this.ensureStrategicDoctrine(gameState);
 		const phase = gameState.currentPhase ? Number(gameState.currentPhase()) || 1 : 1;
 		const manager = this.HQ && this.HQ.attackManager;
@@ -1091,6 +1182,8 @@ export class ExpertDecisionController
 		// strategy's civilian ceiling, only a real P1 attack package or live defense may train
 		// soldiers from the CC.
 		const civilianCeiling = this.currentCivilianCap(gameState);
+		if (this.rushWood?.active && workers.civilians < civilianCeiling && !this.expertDefenseState?.active)
+			return undefined;
 		if (workers.civilians >= civilianCeiling)
 			return "civilian-cap";
 
@@ -6941,6 +7034,7 @@ export class ExpertDecisionController
 		const reconciled = reconcileCivilianRoster(this.civilianRoster, civilians.map(ent => ent.id()), explicit);
 		this.civilianRoster = reconciled.roster;
 		const byId = new Map(civilians.map(ent => [String(ent.id()), ent]));
+		const woodCrew = this.rushWood?.active ? this.rushWoodCrew(gameState, reconciled.civilians, byId) : undefined;
 		const globalCivilianCap = this.currentCivilianCap(gameState);
 		if (!this.civilianGrowthCeilingReached && civilians.length >= globalCivilianCap)
 		{
@@ -7004,6 +7098,16 @@ export class ExpertDecisionController
 				ent.setMetadata(PlayerID, FARM_LOCK, undefined);
 
 			const current = ent.getMetadata(PlayerID, JOB_METADATA);
+			if (woodCrew?.has(ent.id()) && ent.getMetadata(PlayerID, TASK_KEY) === undefined &&
+			    ent.getMetadata(PlayerID, NATURAL_FOOD_LOCK) === undefined)
+			{
+				ent.setMetadata(PlayerID, EXPERT_FUTURE_FARMER, undefined);
+				ent.setMetadata(PlayerID, "expertOverflowUntil", undefined);
+				ent.setMetadata(PlayerID, "expertOverflowField", undefined);
+				if (current !== "wood" && this.setDesiredJob(gameState, ent, "wood", { force: true }))
+					++woodCivilians;
+				continue;
+			}
 			const hadPermanentJob = ["wood", "food", "food_owned", "farm", "stone", "metal"].includes(current);
 			let desired;
 
@@ -8073,6 +8177,9 @@ export class ExpertDecisionController
 			return false;
 		const current = ent.getMetadata(PlayerID, JOB_METADATA);
 		const pending = ent.getMetadata(PlayerID, PENDING_JOB_METADATA);
+		if (current === "wood" && desired !== "wood" && this.rushWood?.active &&
+		    this.rushWood.ids.includes(ent.id()) && !this.economicSafety?.active)
+			return false;
 		if (current === desired || pending === desired)
 			return false;
 		const cross = isCrossResourceJobChange(current, desired);
@@ -12115,7 +12222,7 @@ export class ExpertDecisionController
 		const projected = workers.civilians + work.civilians;
 		const trainedOrdinal = Math.max(1, projected - 4 + 1);
 		let rallyGeneric;
-		if (trainedOrdinal <= 3) rallyGeneric = "wood";
+		if (this.rushWood?.active || trainedOrdinal <= 3) rallyGeneric = "wood";
 		else if (trainedOrdinal <= 6) rallyGeneric = "food";
 		else if (this.lastFoodWoodFeedback && this.lastFoodWoodFeedback.mode === "wood_release") rallyGeneric = "wood";
 		else rallyGeneric = "food";
@@ -12473,7 +12580,7 @@ export class ExpertDecisionController
 		const civilians = [...gameState.getOwnUnits().values()].filter(ent => ent && hasClass(ent, "Civilian") && !hasClass(ent, "CitizenSoldier")).length;
 		const trainedOrdinal = Math.max(1, civilians - 4 + 1);
 		let rallyGeneric;
-		if (trainedOrdinal <= 3) rallyGeneric = "wood";
+		if (this.rushWood?.active || trainedOrdinal <= 3) rallyGeneric = "wood";
 		else if (trainedOrdinal <= 6) rallyGeneric = "food";
 		else if (this.lastFoodWoodFeedback && this.lastFoodWoodFeedback.mode === "food_recovery") rallyGeneric = "food";
 		else if (this.lastFoodWoodFeedback && this.lastFoodWoodFeedback.mode === "wood_release") rallyGeneric = "wood";
@@ -15784,44 +15891,71 @@ export class ExpertDecisionController
 			return false;
 
 		const fields = this.builtByClass(gameState, "Field").filter(field =>
-			entityPosition(field) && field.resourceSupplyAmount && field.resourceSupplyAmount() > 0);
+			entityPosition(field) && field.resourceSupplyAmount && field.resourceSupplyAmount() > 0 &&
+			this.HQ.territoryMap.getOwner(field.position()) === PlayerID &&
+			getLandAccess(gameState, field) === accessIndex &&
+			!this.HQ.isUnderEnemyFire?.(gameState, field.position(), 2));
 		if (!fields.length)
+		{
+			ent.setMetadata(PlayerID, "expertOverflowField", undefined);
+			ent.setMetadata(PlayerID, "expertOverflowUntil", undefined);
 			return false;
+		}
 
-		const lockedId = Number(ent.getMetadata(PlayerID, FARM_LOCK));
+		const now = gameState.ai.elapsedTime;
+		const permanent = Number(ent.getMetadata(PlayerID, FARM_LOCK));
+		const temporary = Number(ent.getMetadata(PlayerID, "expertOverflowField"));
+		const live = currentTargetId(ent);
+		const leased = ent.getMetadata(PlayerID, "expertOverflowUntil") > now;
+		const lockedId = Number.isFinite(permanent) ? permanent :
+			(leased || (live === temporary && hasLiveGatherOrder(ent, temporary)) ? temporary : NaN);
 		if (Number.isFinite(lockedId))
 		{
 			const locked = fields.find(field => field.id() === lockedId);
-			if (locked)
+			const working = locked && hasLiveGatherOrder(ent, lockedId);
+			const fullOnApproach = locked && !Number.isFinite(permanent) &&
+				!ent.unitAIState?.()?.includes("GATHER.GATHERING") &&
+				locked.resourceSupplyNumGatherers?.() >= locked.maxGatherers?.();
+			if (locked && !fullOnApproach && (working || Number.isFinite(permanent) || !isSupplyFull(gameState, locked)))
 			{
 				if (this.depositBeforeResourceRetarget(gameState, ent, "food", "locked-farm"))
 					return true;
 				ent.setMetadata(PlayerID, EXPERT_FUTURE_FARMER, undefined);
 				ent.setMetadata(PlayerID, JOB_METADATA, "farm");
-				ent.setMetadata(PlayerID, SUPPLY_ID, locked.id());
+				ent.setMetadata(PlayerID, SUPPLY_ID, lockedId);
 				ent.setMetadata(PlayerID, "gather-type", "food");
 				ent.setMetadata(PlayerID, "subrole", Worker.SUBROLE_GATHERER);
-				if (hasLiveGatherOrder(ent, locked.id()))
+				if (working)
 				{
-					this.diagnoseWorkerOrder(ent, "farm-lock", locked.id(), "CONFIRMED");
+					if (!Number.isFinite(permanent) && !leased)
+						ent.setMetadata(PlayerID, "expertOverflowUntil", now + 25);
+					this.diagnoseWorkerOrder(ent, "farm-lock", lockedId, "CONFIRMED");
 					return true;
 				}
 				const order = this.ensureLegalGatherOrder(gameState, ent, locked);
-				this.diagnoseWorkerOrder(ent, "farm-lock", locked.id(), order.status);
+				this.diagnoseWorkerOrder(ent, "farm-lock", lockedId, order.status);
 				return order.status !== "FAILED";
 			}
 			ent.setMetadata(PlayerID, FARM_LOCK, undefined);
 		}
+		if (Number.isFinite(temporary))
+		{
+			ent.setMetadata(PlayerID, "expertOverflowField", undefined);
+			ent.setMetadata(PlayerID, "expertOverflowUntil", undefined);
+		}
 
-		// Count permanent field assignments. A civilian becomes permanently bound to
-		// the first completed field it successfully takes. This eliminates the IT9
-		// farm->wood->farm churn completely.
+		// Count each worker once, including walkers and same-update reservations.
 		const loads = new Map(fields.map(field => [field.id(), 0]));
 		for (const worker of gameState.getOwnUnits().values())
 		{
-			if (!worker || !worker.getMetadata)
+			if (!worker?.getMetadata || worker.id() === ent.id())
 				continue;
-			const targetId = Number(worker.getMetadata(PlayerID, FARM_LOCK));
+			let targetId = Number(worker.getMetadata(PlayerID, FARM_LOCK));
+			if (!loads.has(targetId) && worker.getMetadata(PlayerID, "expertOverflowUntil") > now &&
+			    worker.getMetadata(PlayerID, JOB_METADATA) === "farm")
+				targetId = Number(worker.getMetadata(PlayerID, "expertOverflowField"));
+			if (!loads.has(targetId) && worker.unitAIState?.()?.includes(".GATHER."))
+				targetId = currentTargetId(worker);
 			if (loads.has(targetId))
 				loads.set(targetId, loads.get(targetId) + 1);
 		}
@@ -15830,7 +15964,8 @@ export class ExpertDecisionController
 			return Math.max(1, Math.min(policy.farmersPerField, Number.isFinite(hard) && hard > 0 ? hard : policy.farmersPerField));
 		};
 
-		let available = fields.filter(field => (loads.get(field.id()) || 0) < preferredCapacity(field));
+		let available = fields.filter(field => (loads.get(field.id()) || 0) < preferredCapacity(field) &&
+			!isSupplyFull(gameState, field));
 		let overflow = false;
 		if (!available.length)
 		{
@@ -15885,7 +16020,11 @@ export class ExpertDecisionController
 		// gatherers are productive overflow only and must remain releasable when wood
 		// becomes the constrained resource.
 		if (overflow)
+		{
 			ent.setMetadata(PlayerID, FARM_LOCK, undefined);
+			ent.setMetadata(PlayerID, "expertOverflowField", target.id());
+			ent.setMetadata(PlayerID, "expertOverflowUntil", now + 25);
+		}
 		else
 		{
 			ent.setMetadata(PlayerID, FARM_LOCK, target.id());
@@ -16038,8 +16177,31 @@ export class ExpertDecisionController
 		return false;
 	}
 
+	keepLiveWood(gameState, ent, accessIndex, failedTarget)
+	{
+		const id = currentTargetId(ent);
+		if (!Number.isFinite(id) || id === Number(failedTarget) || !ent.unitAIState?.()?.includes(".GATHER."))
+			return false;
+		const tree = gameState.getEntityById(id);
+		if (!tree || !entityPosition(tree) || tree.resourceSupplyType?.()?.generic !== "wood" ||
+		    !(tree.resourceSupplyAmount?.() > 0) || this.HQ.territoryMap.getOwner(tree.position()) !== PlayerID ||
+		    getLandAccess(gameState, tree) !== accessIndex ||
+		    this.HQ.isDangerousLocation?.(gameState, tree.position(), 2) ||
+		    !this.resourceDropsiteForSupply(gameState, tree, "wood", Number(mergePolicy().fallbackWoodDropsiteRadius) || 36))
+			return false;
+		if (!ent.unitAIState().includes("GATHER.GATHERING") &&
+		    tree.resourceSupplyNumGatherers?.() >= tree.maxGatherers?.())
+			return false;
+		ent.setMetadata(PlayerID, SUPPLY_ID, id);
+		ent.setMetadata(PlayerID, "gather-type", "wood");
+		this.diagnoseWorkerOrder(ent, "wood", id, "CONFIRMED");
+		return true;
+	}
+
 	assignWoodWorker(gameState, ent, woodsite, accessIndex)
 	{
+		if (this.keepLiveWood(gameState, ent, accessIndex))
+			return;
 		// IT15.8 absolute safety valve: while owned wood is exhausted, a worker already
 		// on the capped neutral rescue line stays on that live tree until safety clears.
 		if (ent.getMetadata(PlayerID, EXPERT_NEUTRAL_WOOD_RESCUE) === true)
@@ -16721,6 +16883,9 @@ export class ExpertDecisionController
 		// emergency test explicitly authorizes the transfer.
 		const ownedJob = ent.getMetadata && ent.getMetadata(PlayerID, JOB_METADATA);
 		const ownedResource = jobResourceType(ownedJob);
+		if (preferred.includes("wood") && (ownedResource === "wood" || preferred[0] === "wood") &&
+		    this.keepLiveWood(gameState, ent, accessIndex, failedTargetId))
+			return true;
 		if (ownedResource && preferred.includes(ownedResource))
 		{
 			const ownedTargets = this.resourceCandidatesInOwnTerritory(gameState, ent, accessIndex, ownedResource)
@@ -17513,7 +17678,7 @@ export class ExpertDecisionController
 		this.lastUpdateTurn = gameState.ai.playedTurn;
 		if (!this.versionLogged)
 		{
-			aiWarn("[EXPERT] version=15.8.8 player=" + PlayerID);
+			aiWarn("[EXPERT] version=15.8.9 player=" + PlayerID);
 			this.versionLogged = true;
 		}
 		let doctrine = this.ensureStrategicDoctrine(gameState);
@@ -17555,6 +17720,7 @@ export class ExpertDecisionController
 		// queued later this same turn can therefore be born already owned by the selected
 		// Expert plan (or explicitly by the reserve if no plan exists).
 		this.updateExpertCapState(gameState, queues);
+		this.updateRushWood(gameState, doctrine, accessIndex);
 		this.updateExpertCombatAuthority(gameState);
 
 		// Compute the current production burn BEFORE assigning newly-created civilians.
@@ -18088,7 +18254,7 @@ export class ExpertDecisionController
 				continue;
 			if (ent.getMetadata(PlayerID, DEFAULT_OWNERSHIP_METADATA) !== true)
 				continue;
-			for (const key of [DEFAULT_OWNERSHIP_METADATA, JOB_METADATA, PENDING_JOB_METADATA, TASK_KEY, CIVILIAN_ORDINAL, WORKSITE_ID, FOOD_SITE, FOOD_SITE_CHANGED_AT, FOOD_PREVIOUS_SITE, SUPPLY_ID, EXPERT_DEFENSE, EXPERT_DEFENSE_ORDER_AT, EXPERT_DEFENSE_ORDER_STAGE, EXPERT_CIVILIAN_EVAC, EXPERT_CIVILIAN_DANGER_AT, EXPERT_WICKER_PEELED, EXPERT_WICKER_BRANCH, NATURAL_FOOD_LOCK, FOOD_HOME_FARMSTEAD, FOOD_HOME_PERMANENT, EXPERT_ADAPTIVE_FOOD, EXPERT_FALLBACK_LEASE_UNTIL, EXPERT_FALLBACK_LEASE_RESOURCE, EXPERT_STRATEGIC_MOVE_AT, "target-foundation", "expertOpeningTeleportUsed", "expertOpeningTeleportHolder", "expertOpeningTeleportTarget", "expertOpeningTeleportStartedAt", "expertOpeningTeleportUnloadAt", "expertWoundedReturnUntil", "expertWoundedFromPlan", "expertCombatRetreatUntil", "expertCombatRetreatReason", "expertRegroupUntil", "expertRamAttackPlan"])
+			for (const key of ["expertOverflowUntil", "expertOverflowField", DEFAULT_OWNERSHIP_METADATA, JOB_METADATA, PENDING_JOB_METADATA, TASK_KEY, CIVILIAN_ORDINAL, WORKSITE_ID, FOOD_SITE, FOOD_SITE_CHANGED_AT, FOOD_PREVIOUS_SITE, SUPPLY_ID, EXPERT_DEFENSE, EXPERT_DEFENSE_ORDER_AT, EXPERT_DEFENSE_ORDER_STAGE, EXPERT_CIVILIAN_EVAC, EXPERT_CIVILIAN_DANGER_AT, EXPERT_WICKER_PEELED, EXPERT_WICKER_BRANCH, NATURAL_FOOD_LOCK, FOOD_HOME_FARMSTEAD, FOOD_HOME_PERMANENT, EXPERT_ADAPTIVE_FOOD, EXPERT_FALLBACK_LEASE_UNTIL, EXPERT_FALLBACK_LEASE_RESOURCE, EXPERT_STRATEGIC_MOVE_AT, "target-foundation", "expertOpeningTeleportUsed", "expertOpeningTeleportHolder", "expertOpeningTeleportTarget", "expertOpeningTeleportStartedAt", "expertOpeningTeleportUnloadAt", "expertWoundedReturnUntil", "expertWoundedFromPlan", "expertCombatRetreatUntil", "expertCombatRetreatReason", "expertRegroupUntil", "expertRamAttackPlan"])
 				ent.setMetadata(PlayerID, key, undefined);
 		}
 		for (const name of Object.keys(this.HQ.Config.priorities || {}))
@@ -18211,6 +18377,7 @@ export class ExpertDecisionController
 			"lastMatureCivilianFoodTarget": this.lastMatureCivilianFoodTarget,
 			"lastMatureCivilianDiag": this.lastMatureCivilianDiag,
 			"strategyWoodPivot": this.strategyWoodPivot,
+			"rushWood": this.rushWood ? { ...this.rushWood, ids: [...this.rushWood.ids] } : undefined,
 			"strategyPivotedFrom": this.strategyPivotedFrom,
 			"strategyP2TransitionLogged": this.strategyP2TransitionLogged,
 			"lastNeutralFoodAnnexDiag": this.lastNeutralFoodAnnexDiag,
@@ -18337,6 +18504,7 @@ export class ExpertDecisionController
 		this.lastMatureCivilianFoodTarget = Number.isFinite(data.lastMatureCivilianFoodTarget) ? data.lastMatureCivilianFoodTarget : -1;
 		this.lastMatureCivilianDiag = Number.isFinite(data.lastMatureCivilianDiag) ? data.lastMatureCivilianDiag : -99999;
 		this.strategyWoodPivot = !!data.strategyWoodPivot;
+		this.rushWood = data.rushWood ? { ...data.rushWood, ids: [...data.rushWood.ids] } : undefined;
 		this.strategyPivotedFrom = data.strategyPivotedFrom;
 		this.strategyLogged = !!this.strategyDoctrine;
 		this.strategyP2TransitionLogged = !!data.strategyP2TransitionLogged;

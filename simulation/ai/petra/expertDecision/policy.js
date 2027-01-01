@@ -1259,9 +1259,9 @@ const DEFAULT_POLICY = Object.freeze({
   expertP2EscalationSecondArmyTarget: 90,
   expertP2EscalationMaximumArmyTarget: 94,
   expertEarlyP1RushOpportunityDeadline: 450,
-  // IT14.99: in the last 25s of the Early-P1 window, sufficient mass + a favorable
-  // battlefield may launch even if the preferred P1 upgrade package is unfinished.
-  expertEarlyP1RushMassFallbackSeconds: 25,
+  // Missing Melee I requires a larger local advantage at an exposed target.
+  expertEarlyP1ExposedRatio: 1.30,
+  expertEarlyP1ExposedLead: 4,
   // IT14.98: the late timing now masses a real army before Town. 52 is the hard
   // launch package inside the 64-soldier preferred composition; the window stays
   // open through 9:30 before the doctrine yields to P2.
