@@ -8555,12 +8555,99 @@ export class ExpertDecisionController
 		if (!candidates.length) return false;
 		candidates.sort((a,b) => task.position ? SquareVectorDistance(a.position(), task.position) - SquareVectorDistance(b.position(), task.position) : a.id()-b.id());
 		const foundation = candidates[0];
-		if (task.position && SquareVectorDistance(foundation.position(), task.position) > 12*12 && candidates.length > 1) return false;
+		if (task.position && SquareVectorDistance(foundation.position(), task.position) > 12*12) return false;
 		if (foundation.setMetadata) foundation.setMetadata(PlayerID, "expertTaskId", taskId);
 		task.state = "foundation"; task.foundationId = foundation.id(); task.position = foundation.position(); task.everHadFoundation = true;
 		this.foundationTracker.tasks.set(taskId, task);
 		aiWarn("[EXPERT-BUILD] adopted orphan kind=" + kind + " task=" + taskId + " foundation=" + foundation.id());
 		return true;
+	}
+
+	// Plan preparation, resource allocation and worker deposits all precede construct().
+	// The intent and dispatch clock are serialized with the existing task state.
+	recordExpertConstruction(gameState, id, builder)
+	{
+		const intent = this.activeTaskBuildIntent[id];
+		if (!intent)
+			return;
+		const now = gameState.ai.elapsedTime;
+		this.taskStartedAt[id] = now;
+		intent.issuedBy = builder;
+		aiWarn("[EXPERT-BUILD] issued task=" + id + " builder=" + builder +
+			" queueSeconds=" + Math.round(now - (intent.queuedAt ?? now)));
+	}
+
+	checkConstructionQueue(gameState, kind, id)
+	{
+		const intent = this.activeTaskBuildIntent[id];
+		if (!intent || intent.issuedBy !== undefined)
+			return false;
+		const now = gameState.ai.elapsedTime;
+		const name = BUILDING_SPECS[kind]?.queue;
+		const queue = gameState.ai.queues[name];
+		const plan = queue?.plans?.find(p => p.metadata?.expertTaskId === id);
+		// Legacy saves may already have an issued command.
+		if (!plan && intent.queuedAt === undefined && Number.isFinite(this.taskStartedAt[id]))
+			return false;
+		if (intent.queuedAt === undefined)
+			intent.queuedAt = now;
+		delete this.taskStartedAt[id];
+		const age = now - intent.queuedAt;
+		const account = gameState.ai.queueManager.accounts?.[name];
+		const cost = plan?.getCost();
+		const bank = gameState.getResources();
+		const short = ["food", "wood", "stone", "metal"].filter(r =>
+			(cost?.[r] || 0) > (bank[r] || 0));
+		const reason = !plan ? "missing-plan" : queue.paused ? "paused" :
+			queue.plans[0] !== plan ? "behind-plan" :
+			plan.template && !plan.template.available(gameState) ? "unavailable" :
+			!plan.getExplicitBuilder(gameState) ? "builder" :
+			short.length ? "resources-" + short.join("-") :
+			account && !account.canAfford(cost) ? "allocation" : "ready";
+		if (intent.waitReason !== reason)
+		{
+			intent.waitReason = reason;
+			intent.waitSince = now;
+			if (age >= 4)
+				aiWarn("[EXPERT-BUILD] waiting kind=" + kind + " task=" + id + " reason=" + reason);
+		}
+		if (age >= 8 && now - (intent.lastWaitLog ?? -100) >= 30)
+		{
+			intent.lastWaitLog = now;
+			aiWarn("[EXPERT-BUILD] queued task=" + id + " reason=" + reason + " seconds=" + Math.round(age));
+		}
+		// Rebind every turn. A vanished plan or persistently unusable starter
+		// can release the crew and replan without penalizing this site.
+		if (reason === "missing-plan" && age >= 4 ||
+		    ["builder", "unavailable"].includes(reason) && now - intent.waitSince >= 30)
+		{
+			if (this.adoptOrphanFoundation(gameState, id, kind))
+			{
+				this.cancelQueuedConstructionTask(gameState, id);
+				return false;
+			}
+			this.cancelQueuedConstructionTask(gameState, id);
+			this.foundationTracker.remove(id);
+			aiWarn("[EXPERT-BUILD] replan task=" + id + " reason=" + reason);
+			return true;
+		}
+		return false;
+	}
+
+	fieldSiteBlocked(gameState, position, hubId, angle)
+	{
+		const hub = gameState.getEntityById(hubId);
+		if (!hub || !entityPosition(hub))
+			return false;
+		const request = this.fieldRequestAt(gameState, hub.position(), hubId);
+		if (Number.isFinite(angle))
+			request.angle = angle;
+		const ports = createPetraPlacementPorts(gameState, "field", {
+			HQ: this.HQ, createObstructionMap, accessIndex: getLandAccess(gameState, hub),
+			exactOrientedFootprint: true
+		});
+		return this.HQ.territoryMap.getOwner(position) !== PlayerID ||
+			!ports.snapToLegalPosition(position, request);
 	}
 
 	retryStalledEconomicTask(gameState, taskId, observed, kind)
@@ -8678,6 +8765,8 @@ export class ExpertDecisionController
 			(Array.isArray(this.pendingFieldPositions[taskId]) ? [...this.pendingFieldPositions[taskId]] : undefined);
 		const intent = this.activeTaskBuildIntent[taskId] || {};
 		const farmsteadId = Number(intent.farmsteadId);
+		const blocked = !!failedPosition && this.fieldSiteBlocked(gameState, failedPosition,
+			farmsteadId, this.pendingFieldAngles[taskId]);
 		const removed = this.cancelQueuedConstructionTask(gameState, taskId);
 		this.releaseFutureFieldReservations(gameState, taskId);
 		this.releaseConstructionTeam(gameState, taskId);
@@ -8689,17 +8778,17 @@ export class ExpertDecisionController
 		delete this.taskDiagnostics[taskId];
 		if (this.foundationTracker && this.foundationTracker.remove)
 			this.foundationTracker.remove(taskId);
-		if (failedPosition)
+		if (blocked)
 		{
 			this.failedFieldPositions.push({ "position": failedPosition, "until": Number(gameState.ai.elapsedTime) + 45,
 				"farmsteadId": Number.isFinite(farmsteadId) ? farmsteadId : undefined });
 			if (this.failedFieldPositions.length > 24)
 				this.failedFieldPositions.splice(0, this.failedFieldPositions.length - 24);
 		}
-		if (Number.isFinite(farmsteadId))
+		if (blocked && Number.isFinite(farmsteadId))
 			this.fieldPlacementFailures[farmsteadId] = Number(this.fieldPlacementFailures[farmsteadId] || 0) + 1;
-		aiWarn("[EXPERT-FARM] rejected field task=" + taskId + " waited=" + Math.round(gameState.ai.elapsedTime - started) +
-			"s removedPlans=" + removed + " hub=" + (Number.isFinite(farmsteadId) ? farmsteadId : "-") + " action=retry-next-slot");
+		aiWarn("[EXPERT-FARM] dispatch-timeout blocked=" + blocked + " task=" + taskId + " waited=" + Math.round(gameState.ai.elapsedTime - started) +
+			"s removedPlans=" + removed + " hub=" + (Number.isFinite(farmsteadId) ? farmsteadId : "-") + " action=replan");
 		return true;
 	}
 
@@ -8781,6 +8870,9 @@ export class ExpertDecisionController
 			try { observed = this.foundationTracker.observeTask(gameState, taskId); }
 			catch (e) { return; }
 
+			if (observed.state === "awaiting-foundation" && this.checkConstructionQueue(gameState, kind, taskId))
+				observed = { state: "unissued" };
+
 			if (!isField && kind === "house" && this.retryStalledHouseTask(gameState, taskId, observed))
 				return;
 			if (!isField && (kind === "storehouse" || kind === "farmstead") && this.retryStalledEconomicTask(gameState, taskId, observed, kind))
@@ -8820,7 +8912,7 @@ export class ExpertDecisionController
 			if (isField && observed.state === "foundation")
 				this.maintainFieldConstructionCrew(gameState, taskId, observed);
 
-			if (observed.state === "completed" || observed.state === "missing-after-foundation")
+			if (["completed", "missing-after-foundation", "unissued"].includes(observed.state))
 			{
 				const completedIntent = this.activeTaskBuildIntent[taskId] || {};
 				const completedNaturalCluster = observed.state === "completed" && kind === "farmstead" ?
@@ -11749,6 +11841,123 @@ export class ExpertDecisionController
 		return (trainer?.trainingQueue?.() || []).some(item => item.technologyTemplate || item.techTemplate || item.technology);
 	}
 
+	// Recheck buffered work against today's bank. A batch affordable when
+	// planned can be too large after paying for research or construction.
+	resizeIdleBatches(gameState, queues)
+	{
+		if (gameState.getPopulation() < 30)
+			return;
+		const bank = gameState.getResources();
+		const seen = new Set();
+		for (const name of ["villager", "citizenSoldier"])
+			for (const plan of queues[name]?.plans || [])
+			{
+				const meta = plan.metadata;
+				if (!meta?.expertDecisionLayer || !["soldier", "civilian"].includes(meta.expertDecisionTraining) ||
+				    !meta.trainer || seen.has(meta.trainer))
+					continue;
+				seen.add(meta.trainer);
+				const trainer = gameState.getEntityById(meta.trainer);
+				if (!trainer || trainer.trainingQueue?.()?.length || !plan.template?.cost)
+					continue;
+				const cost = plan.template.cost(trainer);
+				let fit = plan.number;
+				for (const r of ["food", "wood", "stone", "metal"])
+					if (cost[r] > 0)
+						fit = Math.min(fit, Math.floor((bank[r] || 0) / cost[r]));
+				if (fit > 0 && fit < plan.number)
+				{
+					aiWarn("[EXPERT-TRAIN] resize trainer=" + meta.trainer + " from=" + plan.number + " to=" + fit);
+					plan.number = fit;
+					plan.maxMerge = fit;
+				}
+				else if (!fit && meta.expertDecisionTraining === "soldier")
+					meta.expertDecisionStandby = true;
+			}
+	}
+
+	// Sample after planning and before Petra allocates funds. Planned orders
+	// are distinct from work already in the simulation's trainer queue.
+	reportTrainerDelays(gameState, queues, cc)
+	{
+		if (gameState.getPopulation() < 30)
+		{
+			this.trainerDelays = {};
+			return;
+		}
+		const now = gameState.ai.elapsedTime;
+		const bank = gameState.getResources();
+		const accounted = this.HQ.getAccountedPopulation(gameState);
+		const max = this.effectiveOperatingPopulationCap(gameState);
+		const limit = gameState.getPopulationLimit();
+		const reserve = this.expertStrategicPopulationReserve || 0;
+		const headroom = this.operatingPopulationHeadroom(gameState);
+		const pending = new Map();
+		for (const [name, q] of Object.entries(queues))
+			for (const p of q.plans || [])
+			{
+				const id = Number(p.metadata?.trainer);
+				if (id && !pending.has(id))
+					pending.set(id, { name, q, p });
+			}
+		const next = {};
+		const canPay = cost => ["food","wood","stone","metal"].every(r => (bank[r] || 0) >= (cost[r] || 0));
+		for (const t of gameState.getOwnTrainingFacilities().values())
+		{
+			const id = t.id();
+			const old = this.trainerDelays?.[id];
+			const kind = id === cc?.id() ? "CivCentre" :
+				["CivCentre","Barracks","Stable","Gymnasium","Cleruchy"].find(k => hasClass(t, k)) ||
+				(/gymnasium|cleruchy|barracks|stable|civil_centre/.exec(t.templateName?.() || "") || [])[0];
+			if (!kind || t.foundationProgress?.() !== undefined)
+				continue;
+			let reason;
+			const order = pending.get(id);
+			if (this.trainerResearching(t))
+				reason = "research";
+			else if (t.trainingQueue?.()?.length)
+				reason = "training";
+			else if (accounted >= max)
+				reason = "max-pop";
+			else if (reserve && accounted >= max - reserve)
+				reason = "siege-reserve";
+			else if (accounted >= limit)
+				reason = "housed";
+			else if (order)
+			{
+				const { name, q, p } = order;
+				const cost = p.getCost();
+				const account = gameState.ai.queueManager.accounts?.[name];
+				reason = q.paused ? "paused" : !canPay(cost) ? "resources" :
+					q.plans[0] !== p ? "behind-plan" :
+					account && !account.canAfford(cost) ? "allocation" : "ready";
+			}
+			else if (!headroom)
+				reason = "planned-pop";
+			else
+			{
+				const options = this.specialTrainableCandidates(gameState, t, template =>
+					!template.hasClasses(["Hero"]) && !template.hasClasses(["Siege"]) &&
+					["CitizenSoldier","Champion","Infantry","Cavalry","Civilian"].some(k => template.hasClasses([k])));
+				const fit = options.filter(o => this.unitPopulationCost(gameState, o.type) <= headroom);
+				reason = !options.length ? "no-eligible-unit" : !fit.length ? "unit-pop" :
+					fit.some(o => canPay(o.cost)) ? "unexplained" : "resources";
+			}
+			const tag = "[EXPERT-IDLE] trainer=" + id + " kind=" + kind;
+			if (old && reason !== old.reason && now - old.since >= 4)
+				aiWarn(tag + " reason=" + old.reason + " seconds=" + Math.round(now - old.since) + " next=" + reason);
+			if (reason === "training")
+				continue;
+			const state = next[id] = old?.reason === reason ? old : { reason, since: now };
+			if (now - state.since >= 4 && now - (state.logged ?? -100) >= 60)
+			{
+				state.logged = now;
+				aiWarn(tag + " reason=" + reason + " ongoing=" + Math.round(now - state.since));
+			}
+		}
+		this.trainerDelays = next;
+	}
+
 	// Backstop the strategy-specific trainers. Keep a single paid-for candidate
 	// per empty combat facility, including extra CCs and cavalry-only buildings.
 	fillIdleCombatTrainers(gameState, queues)
@@ -12684,12 +12893,15 @@ export class ExpertDecisionController
 			return undefined;
 		usable.sort((a, b) => {
 			// A natural-food district with stranded home workers gets first claim on the
-			// next field. Otherwise preserve the compact-farm preference from IT14.21.
+			// next field. Otherwise distribute work across the least used hubs.
 			const da = Number(a.homeDemand) || 0;
 			const db = Number(b.homeDemand) || 0;
 			const ca = Number(a.builtFieldCount) || 0;
 			const cb = Number(b.builtFieldCount) || 0;
-			return db - da || cb - ca || b.farm.id() - a.farm.id() || b.slots.length - a.slots.length;
+			const pending = hub => this.activeFieldTasks.filter(id =>
+				this.activeTaskBuildIntent[id]?.farmsteadId === hub.farm.id()).length;
+			return db - da || (ca + pending(a)) - (cb + pending(b)) ||
+				b.slots.length - a.slots.length || a.farm.id() - b.farm.id();
 		});
 		// Re-evaluate after each field is prepared. pendingFieldPositions immediately
 		// removes the chosen slot, so capacity_2/3 can safely keep filling the same hub
@@ -14696,7 +14908,7 @@ export class ExpertDecisionController
 				if (request.fruitPositions?.length)
 				{
 					const distance = Math.sqrt(Math.min(...request.fruitPositions.map(p => SquareVectorDistance(p, position))));
-					score += 15000 * Math.max(0, distance - 9);
+					score += 15000 * Math.max(0, distance - 9) + 500 * distance;
 				}
 				// Live field capacity is the strongest score for permanent farm hubs.
 				// This prevents IT7's "three farmsteads, three fields" starvation pattern.
@@ -14769,6 +14981,29 @@ export class ExpertDecisionController
 		return ports;
 	}
 
+	affordableNewFields(gameState)
+	{
+		const manager = gameState.ai.queueManager;
+		const available = manager.getAvailableResources(gameState);
+		const bank = gameState.getResources();
+		const own = manager.accounts.field || {};
+		const plans = gameState.ai.queues.field?.plans || [];
+		const costs = gameState.getTemplate(gameState.applyCiv(BUILDING_SPECS.field.template)).cost();
+		let count = Infinity;
+		for (const r of ["food", "wood", "stone", "metal"])
+		{
+			if (!(costs[r] > 0))
+				continue;
+			const committed = plans.reduce((n, plan) => n + (plan.getCost()[r] || 0), 0);
+			const remaining = (available[r] || 0) + (own[r] || 0) - committed;
+			// Allow the first authorized field to compete for wood through Petra's
+			// priority system. Extra parallel orders require uncommitted funds.
+			const first = !plans.length && bank[r] >= costs[r] ? 1 : 0;
+			count = Math.min(count, Math.max(first, Math.floor(remaining / costs[r])));
+		}
+		return Math.max(0, count);
+	}
+
 	prepareExecution(gameState, frame, cc, accessIndex, foodObservation)
 	{
 		const policy = mergePolicy();
@@ -14778,6 +15013,9 @@ export class ExpertDecisionController
 		const missingFields = Math.max(0, Number(frame.economy && frame.economy.derived && frame.economy.derived.desiredFields || 0) - builtFields);
 		const phase = typeof gameState.currentPhase === "function" ? Number(gameState.currentPhase()) || 1 : 1;
 		const wood = Number(gameState.getResources().wood) || 0;
+		let fieldBudget;
+		if (frame.actions.some(a => a.type === "BUILD" && a.kind === "field"))
+			fieldBudget = this.affordableNewFields(gameState);
 		const fieldTaskCap = (phase >= 2 || wood >= policy.fieldParallelExpansionWoodBank) && missingFields >= 4 ?
 			policy.maxConcurrentFieldTasksSurplus : policy.maxConcurrentFieldTasks;
 		// IT14.85: a dedicated permanent Farmstead must select/reserve its field district
@@ -14796,10 +15034,20 @@ export class ExpertDecisionController
 			{
 				if (action.kind === "field")
 				{
-					if (this.activeFieldTasks.length >= fieldTaskCap)
+					if (fieldBudget <= 0 && gameState.ai.elapsedTime - (this.lastFieldBudgetLog ?? -100) >= 20)
+					{
+						this.lastFieldBudgetLog = gameState.ai.elapsedTime;
+						aiWarn("[EXPERT-FARM] deferred reason=budget wood=" + Math.round(wood) +
+							" queued=" + gameState.ai.queues.field.plans.length);
+					}
+					if (fieldBudget <= 0 || this.activeFieldTasks.length >= fieldTaskCap)
 						continue;
 				}
 				else if (this.activeTaskByKind[action.kind])
+					continue;
+				else if (action.kind === "farmstead" && permanentFarmRoles.has(action.role) &&
+				    this.builtByClass(gameState, "Farmstead").length &&
+				    (this.activeFieldTasks.length || this.farmCapacitySnapshot(gameState, accessIndex).openFieldSlots > 0))
 					continue;
 
 				const request = this.placementRequest(gameState, action, cc, accessIndex, foodObservation);
@@ -14817,6 +15065,8 @@ export class ExpertDecisionController
 				{
 					for (const stage of [1, 2])
 					{
+						if (prepared.blocked?.some(item => item.reason === "no-eligible-starter"))
+							break;
 						request.openingHouseFallbackStage = stage;
 						request.minimumCCDistance = 0;
 						request.maximumCCDistance = stage === 1 ? 96 : 0;
@@ -14834,6 +15084,13 @@ export class ExpertDecisionController
 				if (!exec)
 				{
 					const blocked = prepared.blocked && prepared.blocked.find(item => item.key === buildKey(action));
+					if (blocked?.reason === "no-eligible-starter")
+					{
+						aiWarn("[EXPERT-BUILD] deferred kind=" + action.kind + " reason=builder");
+						delete this.pendingWoodSelectionByTask[request.taskId];
+						delete this.pendingFoodSelectionByTask[request.taskId];
+						continue;
+					}
 					const rejected = prepared.diagnostics && prepared.diagnostics[buildKey(action)] || [];
 					if (action.kind === "field" && Number.isFinite(Number(request.farmsteadId)))
 						this.fieldPlacementFailures[request.farmsteadId] = Number(this.fieldPlacementFailures[request.farmsteadId] || 0) + 1;
@@ -14953,6 +15210,7 @@ export class ExpertDecisionController
 				{
 					if (Number.isFinite(Number(request.farmsteadId)))
 						this.fieldPlacementFailures[request.farmsteadId] = 0;
+					--fieldBudget;
 					this.activeFieldTasks.push(exec.taskId);
 					this.pendingFieldPositions[exec.taskId] = [...exec.position];
 					this.pendingFieldAngles[exec.taskId] = request.angle;
@@ -14968,7 +15226,8 @@ export class ExpertDecisionController
 				}
 				else
 					this.activeTaskByKind[action.kind] = exec.taskId;
-				this.taskStartedAt[exec.taskId] = gameState.ai.elapsedTime;
+				delete this.taskStartedAt[exec.taskId];
+				this.activeTaskBuildIntent[exec.taskId].queuedAt = gameState.ai.elapsedTime;
 				merged.builds[buildKey(action)] = exec;
 				executableActions.push(action);
 			}
@@ -17254,7 +17513,7 @@ export class ExpertDecisionController
 		this.lastUpdateTurn = gameState.ai.playedTurn;
 		if (!this.versionLogged)
 		{
-			aiWarn("[EXPERT] version=15.8.7 player=" + PlayerID);
+			aiWarn("[EXPERT] version=15.8.8 player=" + PlayerID);
 			this.versionLogged = true;
 		}
 		let doctrine = this.ensureStrategicDoctrine(gameState);
@@ -17678,6 +17937,7 @@ export class ExpertDecisionController
 				mergePolicy().expertSiegePopulationReserve);
 		// IT14.98 production continuity: keep the CC's next civilian order buffered only up to
 		// the live economy-conditioned target before military production claims the CC.
+		this.resizeIdleBatches(gameState, queues);
 		this.queueExpertCivilianContinuity(gameState, queues, cc);
 		// Let a ready Gymnasium claim one real vacancy before the Barracks refill it.
 		this.trainAthenianSpecialUnits(gameState, queues);
@@ -17689,7 +17949,9 @@ export class ExpertDecisionController
 			this.trainExpertHuntingCavalry(gameState, cc);
 		this.trainExpertHealerDetachment(gameState, queues);
 		this.fillIdleCombatTrainers(gameState, queues);
+		this.resizeIdleBatches(gameState, queues);
 		this.prioritizeIdleTrainers(gameState, queues);
+		this.reportTrainerDelays(gameState, queues, cc);
 		this.ensureConstructionOrders(gameState);
 		// Let the normal allocator distribute the opening workers first (including one
 		// civilian per berry bush).  The watchdog then handles only workers the allocator

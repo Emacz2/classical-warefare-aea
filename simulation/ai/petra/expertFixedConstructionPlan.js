@@ -81,6 +81,9 @@ ExpertFixedConstructionPlan.prototype.start = function(gameState)
 			commandMetadata[key] = this.metadata[key];
 
 	builder.construct(this.type, pos.x, pos.z, pos.angle, commandMetadata);
+	const controller = gameState.ai.HQ.expertDecisionController;
+	if (controller && commandMetadata.expertTaskId)
+		controller.recordExpertConstruction(gameState, commandMetadata.expertTaskId, builder.id());
 	this.onStart(gameState);
 	Engine.ProfileStop();
 };

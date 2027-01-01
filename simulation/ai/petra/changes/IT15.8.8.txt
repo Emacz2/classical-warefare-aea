@@ -1,0 +1,39 @@
+Expert Petra 15.8.8 | Construction and production reliability
+Based on 15.8.7. Back up the current petra folder, replace with this petra
+folder and start a fresh match. Check [EXPERT] version=15.8.8 in interestinglog.
+
+Construction
+* The existing foundation timers start after builder.construct(). Waiting for
+  materials, allocation, a free queue or a builder does not use that time.
+  Replan a missing order after 4s or a continuously unavailable starter or
+  template after 30s at the front of an active queue. No placement penalty.
+* Check actual territory and footprint before applying a field cooldown after
+  an issued command times out. Keep the eight-second post-command threshold.
+* The first authorized field can compete for existing resources. Additional
+  fields need unallocated funds after existing field commitments.
+* Delay extra permanent farmsteads while existing fields are pending or
+  legal slots remain. Prefer fewer fields including pending tasks on ties
+  in local worker demand. Keep specific hub commitments and fruit gathering.
+  Give closer owned fruit more weight even inside 9m. No spacing changes.
+
+Production
+* At 30+ population, resize a buffered batch for an empty CC or military
+  trainer when only part is now affordable. Reconsider unfunded soldier
+  plans via the existing standby replacement logic. Preserve research,
+  phase strategy, hero and siege rules. Economy bonus unchanged.
+* [EXPERT-IDLE] shows sampled states for recognized CCs, barracks, stables,
+  Gymnasiums and cleruchies. A reason lasting 4s is reported, with ongoing
+  samples every 60s. Use seconds on transitions for completed intervals.
+  Do not sum ongoing samples. Research, cap and siege reserve are intentional.
+  "unexplained" means an apparently affordable option without an order.
+  Check prolonged allocation, ready and behind-plan waits too.
+* [EXPERT-BUILD] queued/issued separates queue waits from foundation delays.
+  [EXPERT-FARM] dispatch-timeout reports blocked=true only after a failed
+  site recheck. See deferred reason=budget and [EXPERT-TRAIN] resize.
+
+Verification
+60 JS files syntax-checked, 13 Node test suites passed including reliability.test.cjs.
+Tests use mocked game state. No live game was run. Compare at equal game times
+on the same map seed, AI seed and strategy when possible. Check first housing
+block, sixth and eighth field, field retries and trainer delays after casualties.
+Historical IT reports in tests predate this release.
