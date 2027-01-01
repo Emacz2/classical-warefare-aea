@@ -103,3 +103,8 @@ assert(!farmPorts.extraValidation([8,8],farmReq));
 assert(farmPorts.scoreCandidate([50,50],farmReq)<farmPorts.scoreCandidate([8,8],farmReq));
 assert.equal(api.resolveBuildingPosition(farmReq,farmPorts).position[0],50);
 console.log("PASS live farmstead capacity outranks theoretical sides");
+const fruitReq={...farmReq,fruitPositions:[[70,60]],pathSources:[[70,60]]};
+assert(!farmPorts.extraValidation([50,60],fruitReq),"20m from fruit is too far");
+assert(farmPorts.extraValidation([60,60],fruitReq));
+assert(farmPorts.scoreCandidate([60,60],fruitReq)<farmPorts.scoreCandidate([54,60],fruitReq));
+console.log("PASS farmstead prefers nearby fruit and rejects distant sites");

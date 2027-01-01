@@ -1,0 +1,24 @@
+Expert Petra 15.8.7 | Production, field crews and fruit
+Based on 15.8.6. Replace the petra folder and start a fresh match.
+Look for [EXPERT] version=15.8.7 in the log.
+
+At 30 population all strategies check idle combat trainers. CC civilian
+targets remain strategy-specific. A spare military trainer can use affordable
+infantry, cavalry or champions. Empty barracks can spend on a single soldier
+while saving for Melee I. Ready plans for idle trainers have priority over
+unfunded ordinary orders. Trainers researching tech are skipped for refills.
+Special-purpose units such as ships, healers and siege retain their own rules.
+Houses use planned demand earlier and get priority at six free slots or fewer.
+Use the actual match population maximum for training and housing. Reserve four
+population for each of two missing siege engines. No extra replacement reserve
+when two are present. Heroes still cost zero population.
+
+Eligible existing civilians can form field crews without waiting for more
+CC births. Excludes active farmers, live fruit assignments and combat workers.
+Additional natural-food farmsteads favor sites within 9 m of the nearest
+intended owned supply and reject sites beyond 18 m, measured center to center.
+Gatherers prioritize the assigned source. Neutral gathering stays disabled.
+
+Checks are mocked AI decisions and geometry tests. In-game throughput depends
+on available resources, builders, terrain, research and the simulation queues.
+Watch trainer-gap, EXPERT-FRUIT, EXPERT-FARM-CREW and the first housing limit.

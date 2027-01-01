@@ -59,13 +59,13 @@ function housingDecision(state, policy, farm = undefined, woodsite = undefined) 
   const fieldPipeline = state.structures.field + state.foundations.field + state.queued.field;
   const actualFree = Math.max(0, Number(state.population.limit) - Number(state.population.used));
 
-  // IT15.8.16: predictive/accounted headroom was still prebuilding House #3/#4 while
-  // real population had 10-13 open slots. During the opening, every post-first House
-  // waits for real cap pressure. Six free slots still leave the multi-builder crew and
-  // live training queue time; an actual emergency remains authoritative.
-  if (houses >= 1 && state.time < 360 && actualFree > 6)
-    return { needed: false, maintain: false, free, trigger,
-      reason: `defer opening housing until real cap pressure (${actualFree} actual free)` };
+  // Account for units already in production. Waiting for six actual slots
+  // can leave a second trainer without a house during the opening.
+  const productionPressure = state.population.used >= 30 || state.housing.activeMilitaryTrainers > 0;
+  if (productionPressure)
+    trigger = Math.min(policy.houseMaximumMilitaryHeadroom, Math.max(trigger, 7 + militaryExtra));
+  if (!productionPressure && houses >= 1 && state.time < 360 && actualFree > 6 && free > 5)
+    return { needed: false, maintain: false, free, trigger, reason: "opening housing still sufficient" };
   const naturalRemaining = Math.max(0, Number(state.food.totalNaturalRemaining) || 0);
   const naturalRunway = Math.max(0, Number(state.food.naturalRunwaySeconds) || 0);
   const urgentFoodInfrastructure = !!(farm && !farm.naturalFirstHold && farm.missingFields > 0 &&
@@ -73,7 +73,7 @@ function housingDecision(state, policy, farm = undefined, woodsite = undefined) 
   const urgentWoodInfrastructure = !!(woodsite && woodsite.expand &&
     ["prebuild_next_worksite", "workforce_expand", "depleting_expand", "distance_expand",
       "income_stall_recovery", "phase_wood_recovery"].includes(woodsite.status));
-  if (houses >= 1 && free > Math.max(5, Number(policy.houseEmergencyFreePopulation) || 3) &&
+  if (!productionPressure && houses >= 1 && free > Math.max(5, Number(policy.houseEmergencyFreePopulation) || 3) &&
       (urgentFoodInfrastructure || urgentWoodInfrastructure))
     return { needed: false, maintain: false, free, trigger,
       reason: `defer housing for ${urgentFoodInfrastructure ? "food" : "wood"} infrastructure debt (${free} free)` };
@@ -615,7 +615,7 @@ function planEconomy(rawState, overrides = {}) {
     else
       actions.push({ type: "RESERVE", kind: "house", priority: 90, cost, reason: housing.reason });
 
-    if (housing.free <= policy.houseEmergencyFreePopulation)
+    if (housing.free <= 0)
       actions.push({ type: "PAUSE_POPULATION_TRAINING", priority: 89, reason: "avoid hard population block until house is secured" });
   }
 
@@ -1082,7 +1082,7 @@ function planEconomy(rawState, overrides = {}) {
   // IT14.55: do not manufacture dozens of civilians into a zero-slot food network.
   // Existing workers immediately build the forced hub/fields; civilian production
   // resumes automatically as soon as legal food capacity exists again.
-  if (severeFoodCapacityDeadlock)
+  if (severeFoodCapacityDeadlock && state.population.used < 30)
     actions.push({ type: "PAUSE_POPULATION_TRAINING", priority: 111, reason: `food capacity deadlock: open=0 missing=${farm.missingFields} overflow=${state.workers.overflowWood} idle=${state.workers.idle}` });
 
   // IT14.63: Expert deliberately stops at two Forges. Their purpose is parallel

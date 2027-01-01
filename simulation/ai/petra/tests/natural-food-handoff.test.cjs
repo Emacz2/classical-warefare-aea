@@ -6,7 +6,7 @@ const start = source.indexOf('\n\tcommitCompletedNaturalFarmsteadBuilders(');
 const end = source.indexOf('\n\treleaseFutureFieldReservations(', start);
 assert(start > 0 && end > start);
 const method = source.slice(start, end).replace('commitCompletedNaturalFarmsteadBuilders(gameState, taskId, cluster)', 'function commit(gameState, taskId, cluster)');
-const constants = ['FOOD_SITE', 'FOOD_PREVIOUS_SITE', 'FOOD_SITE_CHANGED_AT', 'NATURAL_FOOD_LOCK', 'FOOD_HOME_FARMSTEAD', 'FOOD_HOME_PERMANENT', 'SUPPLY_ID', 'JOB_METADATA', 'PENDING_JOB_METADATA'];
+const constants = ['FARM_LOCK','EXPERT_FUTURE_FARMER','FOOD_SITE', 'FOOD_PREVIOUS_SITE', 'FOOD_SITE_CHANGED_AT', 'NATURAL_FOOD_LOCK', 'FOOD_HOME_FARMSTEAD', 'FOOD_HOME_PERMANENT', 'SUPPLY_ID', 'JOB_METADATA', 'PENDING_JOB_METADATA'];
 const ctx = vm.createContext({});
 vm.runInContext(constants.map(k => `const ${k}=${JSON.stringify(k)};`).join('\n') + `
 const PlayerID=2, Worker={SUBROLE_GATHERER:'gatherer'};

@@ -58,6 +58,8 @@ pop=180;engine=[{unitTemplate:'inf',id:4,metadata:soldier.metadata},{unitTemplat
  {unitTemplate:'ram',id:6,metadata:{expertDecisionTraining:'siege'}},{technologyTemplate:'tech',id:7}];
 qs.citizenSoldier.plans.push(soldier);
 bot.updateExpertCapState(g,qs);assert.deepEqual(cancelled,[4]);assert.equal(qs.citizenSoldier.plans.length,0);
+assert(!bot.queueAthenianSpecialUnit(g,qs,cc,{type:'hero',cost:{}},'p3-hero-iphicrates'));
+engine=[]; // Research completed. Hero still fits at full population.
 assert(bot.queueAthenianSpecialUnit(g,qs,cc,{type:'hero',cost:{}},'p3-hero-iphicrates'));
 assert.equal(bot.expertQueuedPlanPopulation(g),0);
 assert(bot.researchExpertHopliteTradition(g,qs,{}));assert(!bot.researchExpertHopliteTradition(g,qs,{}));

@@ -2103,7 +2103,10 @@ export class ExpertDecisionController
 		const training = this.trainingExecution(gameState, cc);
 		const civilian = training && training.template ? gameState.getTemplate(training.template) : undefined;
 		const workers = collectWorkerMetrics(gameState, { "playerId": PlayerID });
-		const barracks = this.builtByClass(gameState, "Barracks");
+		const barracks = [...gameState.getOwnTrainingFacilities().values()].filter(ent =>
+			(!cc || ent.id() !== cc.id()) && (hasClass(ent, "Barracks") || hasClass(ent, "Stable") ||
+			hasClass(ent, "Gymnasium") || hasClass(ent, "Range") || hasClass(ent, "CivCentre") ||
+			hasClass(ent, "Fortress") || hasClass(ent, "Military")));
 		let busyMilitaryTrainers = 0;
 		for (const trainer of barracks)
 			if (trainer && trainer.trainingQueue && (trainer.trainingQueue() || []).length)
@@ -2494,8 +2497,9 @@ export class ExpertDecisionController
 		if (this.wickerCompleted(gameState))
 			return false;
 		// Never create a hard population lock if something external delayed the tech.
-		const free = gameState.getPopulationLimit() - this.HQ.getAccountedPopulation(gameState);
-		return free > mergePolicy().houseEmergencyFreePopulation;
+		const free = gameState.getPopulationLimit() - this.HQ.getAccountedPopulation(gameState) -
+			this.expertQueuedPlanPopulation(gameState);
+		return free > mergePolicy().openingHouseTriggerFreePopulation;
 	}
 
 	filterFrameForOpeningTech(gameState, queues, foodClusters, frame)
@@ -2508,7 +2512,8 @@ export class ExpertDecisionController
 			(gameState.ai.queues.dropsites && gameState.ai.queues.dropsites.plans &&
 			 gameState.ai.queues.dropsites.plans.some(plan => plan.metadata && plan.metadata.expertDecisionKind === "storehouse"));
 		const noHouseYet = this.builtByClass(gameState, "House").length === 0 && this.foundationsByClass(gameState, "House").length === 0;
-		const free = gameState.getPopulationLimit() - this.HQ.getAccountedPopulation(gameState);
+		const free = gameState.getPopulationLimit() - this.HQ.getAccountedPopulation(gameState) -
+			this.expertQueuedPlanPopulation(gameState);
 		// Athens/Thebes opening contract: after the opening storehouse is secured, Iron Axe
 		// completes before the first house/field unless population is at genuine emergency headroom.
 		// Wicker may still precede it when there are multiple worthwhile fruit patches.
@@ -2521,7 +2526,7 @@ export class ExpertDecisionController
 			"actions": frame.actions.filter(action => {
 				if (action.type === "PAUSE_POPULATION_TRAINING")
 					return false;
-				if (action.kind === "house" && (wickerGate || axeGate))
+				if (action.kind === "house" && free > mergePolicy().openingHouseTriggerFreePopulation && (wickerGate || axeGate))
 					return false;
 				if (action.kind === "farmstead" && wickerExpansionGate)
 					return false;
@@ -2795,11 +2800,9 @@ export class ExpertDecisionController
 		const populationLimit = Math.max(population, Number(gameState.getPopulationLimit()) || 0);
 		const freePopulation = Math.max(0, populationLimit - population);
 		const houses = this.builtByClass(gameState, "House").length + this.foundationsByClass(gameState, "House").length;
-		// A second House is opening infrastructure, just like a second dropsite.  Do not
-		// spend its wood or construction time before Barracks #1 merely because a generic
-		// prebuild threshold fired.  The hard-cap escape remains adaptive: at <=3 free
-		// slots the House is allowed so production cannot deadlock on an awkward map.
-		const holdSecondHouse = houses >= 1 && freePopulation > 3;
+		// Release the opening restriction at 30 population or earlier under pressure.
+		const holdSecondHouse = houses >= 1 && population < 30 && freePopulation > 6 &&
+			populationLimit - this.HQ.getAccountedPopulation(gameState) - this.expertQueuedPlanPopulation(gameState) > 6;
 		let blocked = 0;
 		const actions = frame.actions.filter(action =>
 		{
@@ -5597,11 +5600,56 @@ export class ExpertDecisionController
 		return { ...frame, "actions": [action, ...(frame.actions || [])] };
 	}
 
+	// Resolve the actual site, including supplies missing from a cluster snapshot.
+	ownedFruitFor(gameState, ent)
+	{
+		const ids = decodeFoodSite(ent.getMetadata(PlayerID, NATURAL_FOOD_LOCK));
+		return ids.map(id => gameState.getEntityById(Number(id))).filter(e =>
+			e && entityPosition(e) && e.resourceSupplyAmount && e.resourceSupplyAmount() > 0 &&
+			this.HQ.territoryMap.getOwner(e.position()) === PlayerID && !hasClass(e, "Field") && !hasClass(e, "Animal"));
+	}
+
+	keepFruitAssignment(gameState, ent, accessIndex)
+	{
+		if (!hasClass(ent, "Civilian") || hasClass(ent, "CitizenSoldier") ||
+		    !ent.getMetadata(PlayerID, NATURAL_FOOD_LOCK))
+			return false;
+		const current = Number(ent.getMetadata(PlayerID, SUPPLY_ID));
+		const supplies = this.ownedFruitFor(gameState, ent).filter(e =>
+			getLandAccess(gameState, e) === accessIndex && (e.id() === current || !isSupplyFull(gameState, e)));
+		if (!supplies.length)
+			return false;
+		supplies.sort((a,b) => Number(b.id() === current) - Number(a.id() === current) ||
+			SquareVectorDistance(ent.position(), a.position()) - SquareVectorDistance(ent.position(), b.position()));
+		const source = supplies[0];
+		if (this.depositBeforeResourceRetarget(gameState, ent, "food", "fruit-site"))
+			return true;
+		ent.setMetadata(PlayerID, JOB_METADATA, "food_owned");
+		ent.setMetadata(PlayerID, SUPPLY_ID, source.id());
+		ent.setMetadata(PlayerID, "gather-type", "food");
+		ent.setMetadata(PlayerID, "subrole", Worker.SUBROLE_GATHERER);
+		const order = this.ensureLegalGatherOrder(gameState, ent, source);
+		if (current !== source.id())
+			aiWarn("[EXPERT-FRUIT] worker=" + ent.id() + " target=" + source.id() + " status=" + order.status);
+		return order.status !== "FAILED";
+	}
+
 	applyFutureFarmerFieldCrews(gameState, frame)
 	{
 		if (!frame || !Array.isArray(frame.actions))
 			return frame;
 		const policy = mergePolicy();
+		const fieldBuildCount = frame.actions.filter(action => action && action.kind === "field" && action.type === "BUILD").length;
+		if (!fieldBuildCount)
+			return frame;
+		const eligible = ent => ent && entityPosition(ent) && ent.getMetadata && ent.isBuilder && ent.isBuilder() &&
+			hasClass(ent, "Civilian") && !hasClass(ent, "CitizenSoldier") && !hasClass(ent, "Cavalry") &&
+			!ent.getMetadata(PlayerID, "PartOfArmy") &&
+			(ent.getMetadata(PlayerID, "plan") === undefined || ent.getMetadata(PlayerID, "plan") === -1) &&
+			!(ent.unitAIState?.() || "").includes(".COMBAT.") &&
+			!["transport", TASK_KEY, EXPERT_FUTURE_FARM_TASK, EXPERT_DEFENSE, EXPERT_CIVILIAN_EVAC, FARM_LOCK]
+				.some(key => ent.getMetadata(PlayerID, key) !== undefined) &&
+			!this.ownedFruitFor(gameState, ent).length && this.workerActualResource(gameState, ent) !== "food";
 		const target = Math.max(1, Number(policy.futureFarmFieldBuilderTarget) || 4);
 		const normalMinimum = Math.max(1, Math.min(target, Number(policy.futureFarmFieldBuilderMinimum) || 3));
 		const emergencyMinimum = Math.max(1, Math.min(normalMinimum, Number(policy.futureFarmFieldBuilderEmergencyMinimum) || 2));
@@ -5609,19 +5657,9 @@ export class ExpertDecisionController
 		const future = [];
 		for (const ent of gameState.getOwnUnits().values())
 		{
-			if (!ent || !entityPosition(ent) || !ent.getMetadata || !hasClass(ent, "Civilian") ||
-			    hasClass(ent, "CitizenSoldier") || hasClass(ent, "Cavalry") ||
-			    ent.getMetadata(PlayerID, EXPERT_FUTURE_FARMER) !== true ||
-			    ent.getMetadata(PlayerID, EXPERT_FUTURE_FARM_TASK) !== undefined ||
-			    ent.getMetadata(PlayerID, TASK_KEY) !== undefined ||
-			    ent.getMetadata(PlayerID, EXPERT_DEFENSE) !== undefined ||
-			    ent.getMetadata(PlayerID, EXPERT_CIVILIAN_EVAC) !== undefined ||
-			    (this.workerActualResource(gameState, ent) === "food" &&
-			     ent.getMetadata(PlayerID, NATURAL_FOOD_LOCK) !== undefined))
-				continue;
-			future.push(ent);
+			if (eligible(ent) && ent.getMetadata(PlayerID, EXPERT_FUTURE_FARMER) === true)
+				future.push(ent);
 		}
-		const fieldBuildCount = frame.actions.filter(action => action && action.kind === "field" && action.type === "BUILD").length;
 		const foodForecast = this.resourceForecast && this.resourceForecast.resources && this.resourceForecast.resources.food;
 		const naturalRemaining = frame.state && frame.state.food ? Math.max(0, Number(frame.state.food.totalNaturalRemaining) || 0) : 0;
 		const emergencyFieldRecovery = fieldBuildCount > 0 && naturalRemaining <=
@@ -5634,38 +5672,27 @@ export class ExpertDecisionController
 		const neededPool = fieldBuildCount * normalMinimum;
 		if (future.length < neededPool)
 		{
-			const openingEnd = policy.startingNaturalFoodCivilians + policy.secondTrainedFoodCivilians + policy.targetWoodCivilians;
 			const candidates = [];
 			for (const ent of gameState.getOwnUnits().values())
 			{
-				if (!ent || !entityPosition(ent) || !ent.getMetadata || !hasClass(ent, "Civilian") || hasClass(ent, "CitizenSoldier") || hasClass(ent, "Cavalry") ||
-				    ent.getMetadata(PlayerID, EXPERT_FUTURE_FARMER) === true || ent.getMetadata(PlayerID, EXPERT_FUTURE_FARM_TASK) !== undefined ||
-				    ent.getMetadata(PlayerID, TASK_KEY) !== undefined ||
-				    ent.getMetadata(PlayerID, EXPERT_DEFENSE) !== undefined || ent.getMetadata(PlayerID, EXPERT_CIVILIAN_EVAC) !== undefined ||
-				    this.workerActualResource(gameState, ent) === "food")
+				if (!eligible(ent) || future.includes(ent))
 					continue;
-				const ordinal = Number(ent.getMetadata(PlayerID, CIVILIAN_ORDINAL));
-				if (!Number.isFinite(ordinal) || ordinal <= openingEnd)
+				const job = ent.getMetadata(PlayerID, JOB_METADATA);
+				const actual = this.workerActualResource(gameState, ent) || jobResourceType(job);
+				const stock = this.resourceForecast?.resources?.[actual];
+				const idle = ent.isIdle && ent.isIdle();
+				if (!idle && (stock?.status === "critical" || stock?.status === "short") &&
+				    Number(bank[actual] || 0) < 350)
 					continue;
-				const actual = this.workerActualResource(gameState, ent);
-				const current = ent.getMetadata(PlayerID, JOB_METADATA);
-				const actualForecast = actual && this.resourceForecast && this.resourceForecast.resources[actual];
-				// Never steal from a currently-short resource. Prefer food-owned civilians
-				// temporarily sitting on a surplus mine/forest: those are exactly the CC-trained
-				// future farmers that 14.91 lost behind metadata.
-				if (!emergencyFieldRecovery && actualForecast && (actualForecast.status === "critical" || actualForecast.status === "short") && actual !== "food")
-					continue;
-				const foodOwned = current === "food_owned" || current === "food";
-				const surplusActual = !!(actualForecast && (actualForecast.status === "surplus" || actualForecast.coverageRatio >= 1.5));
-				candidates.push({ ent, ordinal, foodOwned, surplusActual, actual: actual || jobResourceType(current) || "idle" });
+				const score = idle ? 4 : job === "food_owned" ? 3 : stock?.status === "surplus" ? 2 :
+					Number(bank[actual] || 0) >= 500 ? 1 : 0;
+				candidates.push({ ent, score });
 			}
-			candidates.sort((a, b) => Number(b.foodOwned) - Number(a.foodOwned) || Number(b.surplusActual) - Number(a.surplusActual) || b.ordinal - a.ordinal);
+			candidates.sort((a,b) => b.score - a.score || a.ent.id() - b.ent.id());
 			for (const item of candidates)
 			{
 				if (future.length >= neededPool) break;
-				item.ent.setMetadata(PlayerID, EXPERT_FUTURE_FARMER, true);
 				future.push(item.ent);
-				aiWarn("[EXPERT-FARM-CREW] recover future-farmer=" + item.ent.id() + " from=" + item.actual + " ordinal=" + item.ordinal);
 			}
 		}
 		future.sort((a, b) => {
@@ -5687,8 +5714,7 @@ export class ExpertDecisionController
 				Math.max(0, Number(natural.totalNaturalRemaining) || 0) <= 0);
 			const minimum = emergency ? emergencyMinimum : normalMinimum;
 			const available = future.length - cursor;
-			// IT15.8.1: wait for CC-trained future farmers. Natural-food civilians and
-			// established farmers may not be borrowed merely to make a Field start sooner.
+			// Wait only after the existing eligible civilian pool has been checked.
 			if (available < minimum)
 			{
 				if ((Number(gameState.ai.elapsedTime) || 0) - (Number(this.lastFutureFarmCrewWaitDiag) || -99999) >= 8)
@@ -5700,9 +5726,16 @@ export class ExpertDecisionController
 				}
 				continue;
 			}
-			const count = Math.min(target, available);
+			const otherCrews = Math.min(fieldBuildCount - 1, Math.floor(available / minimum) - 1);
+			const count = Math.min(target, available - minimum * otherCrews);
 			const selected = future.slice(cursor, cursor + count);
 			cursor += count;
+			for (const ent of selected)
+			{
+				ent.setMetadata(PlayerID, EXPERT_FUTURE_FARMER, true);
+				ent.setMetadata(PlayerID, JOB_METADATA, "food_owned");
+				ent.setMetadata(PlayerID, PENDING_JOB_METADATA, undefined);
+			}
 			actions.push({ ...action,
 				"builderCount": count,
 				"requiredBuilderIds": selected.map(ent => ent.id()),
@@ -8417,6 +8450,8 @@ export class ExpertDecisionController
 			ent.setMetadata(PlayerID, FOOD_SITE, site);
 			ent.setMetadata(PlayerID, FOOD_SITE_CHANGED_AT, now);
 			ent.setMetadata(PlayerID, NATURAL_FOOD_LOCK, site);
+			ent.setMetadata(PlayerID, EXPERT_FUTURE_FARMER, undefined);
+			ent.setMetadata(PlayerID, FARM_LOCK, undefined);
 			if (Number.isFinite(homeFarmsteadId))
 				ent.setMetadata(PlayerID, FOOD_HOME_FARMSTEAD, homeFarmsteadId);
 			// A worker recycled from the exhausted first patch can still carry its
@@ -10487,7 +10522,7 @@ export class ExpertDecisionController
 		    !gameState.ai || !gameState.ai.queueManager)
 			return;
 		const policy = mergePolicy();
-		const desiredSiege = Math.max(1, Number(siegeContext.desiredSiege) || policy.expertFinishingSiegeTarget);
+		const desiredSiege = Math.max(2, Number(siegeContext.desiredSiege) || policy.expertFinishingSiegeTarget);
 		const status = this.expertBuildingSiegeStatus(gameState);
 		let accounted = status.total;
 		if (accounted >= desiredSiege)
@@ -10505,7 +10540,7 @@ export class ExpertDecisionController
 		{
 			if (accounted >= desiredSiege)
 				break;
-			if (this.trainerHasExpertSoldierWork(queues, arsenal))
+			if (this.trainerResearching(arsenal) || this.trainerHasExpertSoldierWork(queues, arsenal))
 				continue;
 			const selected = this.selectSiegeFinisher(gameState, arsenal,
 				siegeContext.p3BoomAllIn && accounted >= 1 ? "nonram" : "ram");
@@ -10886,30 +10921,12 @@ export class ExpertDecisionController
 
 	setExpertProductionReserves(gameState, siegeContext, siegeStatus, finishing, defenseState)
 	{
-		const desiredSiegeForReserve = siegeContext && siegeContext.active ?
-			Math.max(1, Number(siegeContext.desiredSiege) || Number(mergePolicy().expertFinishingSiegeTarget) || 2) : 0;
-		const missingSiegeForReserve = Math.max(0, desiredSiegeForReserve - siegeStatus.total);
-		// IT14.85: reserve population for EVERY missing requested engine, not one generic
-		// 4-pop pocket. With a 2-ram target the old code reserved four slots, trained ram #1,
-		// then ordinary infantry could fill the cap before ram #2 existed.
-		let strategicPopulationReserve = missingSiegeForReserve > 0 ?
-			missingSiegeForReserve * Math.max(1, Number(mergePolicy().expertSiegePopulationReserve) || 4) : 0;
-		// IT14.83: once the requested engine exists, keep a small replacement pocket
-		// while the siege push is active. In 14.82 a ram died at 180/180 and ordinary
-		// infantry immediately consumed the freed population, leaving the Arsenal unable
-		// to replace it. The pocket disappears as soon as siege context is no longer active.
-		if (siegeContext && siegeContext.active && desiredSiegeForReserve > 0 && siegeStatus.existing > 0 &&
-		    siegeStatus.total >= desiredSiegeForReserve)
-			strategicPopulationReserve = Math.max(strategicPopulationReserve,
-				Math.max(0, Number(mergePolicy().expertSiegeReplacementPopulationReserve) || 4));
-		// Protect future engines before the City transition. The hero costs zero
-		// population. The champion allowance belongs only to the Gymnasium.
+		// Only missing engines reserve space. Live and planned engines already
+		// count against population and never require a second replacement pocket.
+		const missing = Math.max(0, 2 - siegeStatus.total);
+		const strategicPopulationReserve = missing * Math.max(1, Number(mergePolicy().expertSiegePopulationReserve) || 4);
 		const boom = this.isP3BoomDoctrine(gameState) && gameState.currentPhase() >= 2 &&
 			!finishing.active && this.effectiveOperatingPopulationCap(gameState) >= 120;
-		if (boom && (gameState.currentPhase() === 2 || !siegeContext.active))
-			strategicPopulationReserve = Math.max(strategicPopulationReserve,
-				Math.max(0, mergePolicy().expertP3BoomSiegeTarget - siegeStatus.total) *
-				mergePolicy().expertSiegePopulationReserve);
 		this.expertStrategicPopulationReserve = strategicPopulationReserve;
 		this.expertChampionReserve = boom && gameState.getPlayerCiv() === "athen" &&
 			(gameState.currentPhase() === 2 || this.builtByClass(gameState, "Gymnasium").length) &&
@@ -11152,8 +11169,7 @@ export class ExpertDecisionController
 
 	effectiveOperatingPopulationCap(gameState)
 	{
-		return Math.max(1, Math.min(Number(gameState.getPopulationMax()) || 200,
-			Number(mergePolicy().expertOperatingPopulationCap) || 200));
+		return Math.max(1, Number(gameState.getPopulationMax()) || 200);
 	}
 
 	operatingPopulationHeadroom(gameState, ignoreStrategicReserve = false, signed = false, champion = false)
@@ -11196,6 +11212,7 @@ export class ExpertDecisionController
 	queueAthenianSpecialUnit(gameState, queues, trainer, selected, label, reserve = {})
 	{
 		if (!selected || !trainer || !queues || !queues.citizenSoldier ||
+		    (trainer.trainingQueue?.() || []).some(item => item.technologyTemplate || item.techTemplate || item.technology) ||
 		    this.trainerHasExpertSoldierWork(queues, trainer))
 			return false;
 		const bank = gameState.getResources();
@@ -11589,6 +11606,11 @@ export class ExpertDecisionController
 			const fallbackAffordable = affordable(fallback);
 			if (fallbackAffordable.length)
 				return cheapest(fallbackAffordable);
+			// The Greek melee branch can pass two metal-dependent lists.
+			// Include ranged alternatives before declaring the trainer unfunded.
+			const other = affordable(candidates);
+			if (other.length)
+				return cheapest(other);
 			return preferred.length ? cheapest(preferred) : cheapest(fallback);
 		};
 		if (policeAllowed && source === "cc-cap")
@@ -11722,9 +11744,77 @@ export class ExpertDecisionController
 		return { batches, civilians };
 	}
 
+	trainerResearching(trainer)
+	{
+		return (trainer?.trainingQueue?.() || []).some(item => item.technologyTemplate || item.techTemplate || item.technology);
+	}
+
+	// Backstop the strategy-specific trainers. Keep a single paid-for candidate
+	// per empty combat facility, including extra CCs and cavalry-only buildings.
+	fillIdleCombatTrainers(gameState, queues)
+	{
+		if (gameState.getPopulation() < 30 || !queues.citizenSoldier)
+			return;
+		const busy = new Set();
+		for (const q of Object.values(queues))
+			for (const plan of q.plans || [])
+				if (plan.metadata?.trainer)
+					busy.add(Number(plan.metadata.trainer));
+		const bank = gameState.getResources();
+		const budget = { food: bank.food, wood: bank.wood, metal: bank.metal, stone: bank.stone };
+		for (const trainer of gameState.getOwnTrainingFacilities().values())
+		{
+			if (busy.has(trainer.id()) || (trainer.trainingQueue?.() || []).length ||
+			    trainer.foundationProgress?.() !== undefined)
+				continue;
+			const free = this.operatingPopulationHeadroom(gameState);
+			if (!free)
+				break;
+			const options = this.specialTrainableCandidates(gameState, trainer, template =>
+				!template.hasClasses(["Hero"]) && !template.hasClasses(["Siege"]) &&
+				!template.hasClasses(["Support"]) && !template.hasClasses(["Ship"]) &&
+				(template.hasClasses(["CitizenSoldier"]) || template.hasClasses(["Champion"]) ||
+				 template.hasClasses(["Infantry"]) || template.hasClasses(["Cavalry"])));
+			const affordable = options.filter(o => this.unitPopulationCost(gameState, o.type) > 0 &&
+				this.unitPopulationCost(gameState, o.type) <= free &&
+				Object.keys(budget).every(r => (budget[r] || 0) >= o.cost[r]));
+			const cost = o => o.cost.food + o.cost.wood + 2 * (o.cost.stone + o.cost.metal);
+			affordable.sort((a,b) => cost(a) - cost(b) || a.type.localeCompare(b.type));
+			const choice = affordable[0];
+			if (choice && this.queueAthenianSpecialUnit(gameState, queues, trainer, choice, "combat-refill"))
+				for (const r of Object.keys(budget))
+					budget[r] -= choice.cost[r];
+		}
+	}
+
+	// The citizen-soldier queue is shared. An unfunded metal order or a busy
+	// trainer at its head must not block an affordable order for an empty one.
+	prioritizeIdleTrainers(gameState, queues)
+	{
+		const plans = queues.citizenSoldier?.plans;
+		if (!plans || plans.length < 2)
+			return;
+		const bank = gameState.getResources();
+		const rank = plan => {
+			if (plan.category !== "unit" || !plan.metadata?.expertDecisionLayer)
+				return 0;
+			const trainer = gameState.getEntityById(plan.metadata.trainer);
+			if (!trainer || this.trainerResearching(trainer) || !plan.template?.cost)
+				return 5;
+			const cost = plan.template.cost(trainer);
+			if (["food", "wood", "stone", "metal"].some(r => (cost[r] || 0) * plan.number > (bank[r] || 0)))
+				return 4;
+			if (plan.metadata.expertDecisionSpecial && plan.metadata.expertDecisionSpecial !== "combat-refill")
+				return 0;
+			return (trainer.trainingQueue?.() || []).length ? 2 : 1;
+		};
+		const scores = new Map(plans.map(plan => [plan, rank(plan)]));
+		plans.sort((a,b) => scores.get(a) - scores.get(b));
+	}
+
 	queueExpertCivilianContinuity(gameState, queues, cc)
 	{
-		if (!cc || !queues || !queues.villager)
+		if (!cc || !queues || !queues.villager || this.trainerResearching(cc))
 			return false;
 		const policy = mergePolicy(this.strategyPolicyOverrides(gameState));
 		const cap = this.ccCivilianTrainingTarget(gameState);
@@ -11900,7 +11990,7 @@ export class ExpertDecisionController
 
 	queueExpertSoldierBatch(gameState, queues, trainer, source, requestedBatch = 2, maxWorkDepth = 1, allowStandby = false)
 	{
-		if (!queues || !queues.citizenSoldier || !trainer ||
+		if (!queues || !queues.citizenSoldier || !trainer || this.trainerResearching(trainer) ||
 		    this.expertSoldierWorkCount(queues, trainer) >= Math.max(1, Math.floor(Number(maxWorkDepth) || 1)))
 			return false;
 
@@ -11985,11 +12075,12 @@ export class ExpertDecisionController
 		let noIdleFallback = false;
 		if (batch <= 0)
 		{
-			// The no-idle substitution may spend ordinary preferences, but it may not
-			// steal the protected Greek P1 Forge/Melee package.
-			const liveBudget = greekP1 && !meleeCommitted ? { ...resourceBudget } : {
-				"food": Number(resources.food) || 0, "wood": Number(resources.wood) || 0,
-				"stone": Number(resources.stone) || 0, "metal": Number(resources.metal) || 0 };
+			// Keep the technology reserve for buffered work. An empty facility
+			// may spend enough of the bank for a single affordable replacement.
+			const empty = !(trainer.trainingQueue?.() || []).length && !this.expertSoldierWorkCount(queues, trainer);
+			const liveBudget = !empty && greekP1 && !meleeCommitted ? resourceBudget : {
+				food: Number(resources.food) || 0, wood: Number(resources.wood) || 0,
+				stone: Number(resources.stone) || 0, metal: Number(resources.metal) || 0 };
 			const fallback = this.selectInfantrySoldier(gameState, trainer, source, liveBudget);
 			if (fallback && liveBudget.food >= fallback.cost.food && liveBudget.wood >= fallback.cost.wood &&
 			    liveBudget.stone >= fallback.cost.stone && liveBudget.metal >= fallback.cost.metal)
@@ -11999,7 +12090,8 @@ export class ExpertDecisionController
 				noIdleFallback = true;
 			}
 		}
-		const standbyUnfunded = batch <= 0 && allowStandby && !(greekP1 && !meleeCommitted);
+		const standbyUnfunded = batch <= 0 && allowStandby && !(greekP1 && !meleeCommitted) &&
+			!this.expertSoldierWorkCount(queues, trainer);
 		if (standbyUnfunded)
 			batch = 1;
 		if (batch <= 0)
@@ -12053,7 +12145,7 @@ export class ExpertDecisionController
 	trainExpertMilitary(gameState, queues, cc)
 	{
 		const policy = mergePolicy(this.strategyPolicyOverrides(gameState));
-		if (gameState.ai.elapsedTime < policy.soldierTrainingStartTime || !queues || !queues.citizenSoldier)
+		if (!queues || !queues.citizenSoldier || (gameState.getPopulation() < 30 && gameState.ai.elapsedTime < policy.soldierTrainingStartTime))
 			return;
 		// IT14.68: finishing mode no longer idles production buildings merely because the
 		// current army is already large. Siege retains first claim on reserved population;
@@ -12080,8 +12172,11 @@ export class ExpertDecisionController
 			}
 		}
 		if (cc && !ccQueued && atCivilianCap)
+		{
+			this.pruneUnfundedStandbySoldierPlans(gameState, queues, cc);
 			this.queueExpertSoldierBatch(gameState, queues, cc, "cc-cap", 1,
 				Math.max(1, Number(policy.expertProductionQueueDepth) || 2), true);
+		}
 
 		// IT14.68: every completed Barracks is a production floor. Keep current+next work
 		// on all of them so AI update cadence can never create 50-200 second trainer gaps.
@@ -12990,8 +13085,15 @@ export class ExpertDecisionController
 				if (!alternative || !alternative.center)
 					return undefined;
 				anchor = alternative.center;
-				sourceIds = alternative.ids;
-				this.pendingFoodSelectionByTask[taskId] = alternative;
+				sourceIds = alternative.ids.filter(id => {
+					const supply = gameState.getEntityById(Number(id));
+					return supply && entityPosition(supply) && supply.resourceSupplyAmount?.() > 0 &&
+						this.HQ.territoryMap.getOwner(supply.position()) === PlayerID &&
+						getLandAccess(gameState, supply) === accessIndex;
+				});
+				if (!sourceIds.length)
+					return undefined;
+				this.pendingFoodSelectionByTask[taskId] = { ...alternative, ids: sourceIds };
 				const foodSources = sourceIds.map(id => gameState.getEntityById(Number(id))).filter(ent => ent && entityPosition(ent));
 				const candidates = [];
 				// IT14.78: natural expansion had been retrying the SAME 384 candidates forever.
@@ -13019,6 +13121,7 @@ export class ExpertDecisionController
 				const naturalExpansionFieldSlots = Math.max(1, Number(naturalPolicy.minimumNaturalExpansionFieldSlots) || 1);
 				request = {
 					kind, "candidates": candidates, "templateRadius": geometry.radius,
+					"fruitPositions": foodSources.map(e => e.position()),
 					"pathSources": this.foodPathSources(gameState, sourceIds),
 					"naturalExpansionFood": true,
 					"resourceServiceFood": action.role === "resource_service_food",
@@ -14295,6 +14398,8 @@ export class ExpertDecisionController
 			}
 			if (kind === "farmstead")
 			{
+				if (request.fruitPositions && !request.fruitPositions.some(pos => SquareVectorDistance(pos, position) <= 18 * 18))
+					return false;
 				const farmsteadSpacing = request && request.resourceServiceFood ? 14 : 30;
 				for (const ent of [...this.builtByClass(gameState, "Farmstead"), ...this.foundationsByClass(gameState, "Farmstead")])
 					if (entityPosition(ent) && SquareVectorDistance(position, ent.position()) < farmsteadSpacing * farmsteadSpacing)
@@ -14588,6 +14693,11 @@ export class ExpertDecisionController
 				}
 				if (request && request.naturalExpansionFood && Number.isFinite(nearestSource))
 					score += 140 * nearestSource;
+				if (request.fruitPositions?.length)
+				{
+					const distance = Math.sqrt(Math.min(...request.fruitPositions.map(p => SquareVectorDistance(p, position))));
+					score += 15000 * Math.max(0, distance - 9);
+				}
 				// Live field capacity is the strongest score for permanent farm hubs.
 				// This prevents IT7's "three farmsteads, three fields" starvation pattern.
 				const liveCapacity = farmCapacityAt ? farmCapacityAt(position) : 0;
@@ -14951,7 +15061,10 @@ export class ExpertDecisionController
 	{
 		if (!ent || !entityPosition(ent) || !home || !entityPosition(home))
 			return false;
-		const radius = Math.max(30, Number(mergePolicy().farmWorkerHomeRadius) || 55);
+		const radius = 20;
+		const site = this.ownedFruitFor(gameState, ent);
+		if (site.length)
+			return this.keepFruitAssignment(gameState, ent, accessIndex);
 		// IT15.1 Steven labor contract: food-home civilians are the permanent food
 		// backbone. They do not become local lumberjacks/miners when a Field is missing.
 		for (const generic of ["food"])
@@ -16533,6 +16646,8 @@ export class ExpertDecisionController
 			if (job === "food" || job === "food_owned" || job === "farm" ||
 			    ent.getMetadata(PlayerID, EXPERT_FUTURE_FARMER) === true)
 			{
+				if (this.keepFruitAssignment(gameState, ent, accessIndex))
+					continue;
 				if (this.assignFarmWorker(gameState, ent, accessIndex) ||
 				    this.assignFoodInfrastructureWorker(gameState, ent))
 					continue;
@@ -17037,6 +17152,8 @@ export class ExpertDecisionController
 			const state = ent.unitAIState ? ent.unitAIState() : "";
 			if (state && state.includes(".COMBAT."))
 				continue;
+			if (this.keepFruitAssignment(gameState, ent, accessIndex))
+				continue;
 			const job = ent.getMetadata(PlayerID, JOB_METADATA);
 			if (job === "food")
 				this.assignFoodWorker(gameState, ent, foodNetwork, accessIndex);
@@ -17117,7 +17234,11 @@ export class ExpertDecisionController
 		{
 			if ((action.type !== "BUILD" && action.type !== "MAINTAIN_CONSTRUCTION") || !map[action.kind])
 				continue;
-			const p = Math.max(this.HQ.Config.priorities[map[action.kind]] || 1, Number(action.priority || 1) * 10);
+			const housingUrgent = action.kind === "house" &&
+				gameState.getPopulationLimit() - this.HQ.getAccountedPopulation(gameState) -
+				this.expertQueuedPlanPopulation(gameState) <= 6;
+			const p = Math.max(this.HQ.Config.priorities[map[action.kind]] || 1,
+				Number(action.priority || 1) * 10, housingUrgent ? 1150 : 0);
 			gameState.ai.queueManager.changePriority(map[action.kind], p);
 		}
 		if (frame.training && frame.training.action === "TRAIN_CIVILIANS")
@@ -17133,7 +17254,7 @@ export class ExpertDecisionController
 		this.lastUpdateTurn = gameState.ai.playedTurn;
 		if (!this.versionLogged)
 		{
-			aiWarn("[EXPERT] version=15.8.6 player=" + PlayerID);
+			aiWarn("[EXPERT] version=15.8.7 player=" + PlayerID);
 			this.versionLogged = true;
 		}
 		let doctrine = this.ensureStrategicDoctrine(gameState);
@@ -17304,16 +17425,9 @@ export class ExpertDecisionController
 				"p1RushDoctrine": doctrine.id === "early_p1_rush" || doctrine.id === "late_p1_rush"
 			}
 		});
-		// IT14.51: strategy-level operating population ceiling. A 300-pop lobby may
-		// become useful in a long game, but the timing build must stop laying houses at
-		// the normal 200-pop operating ceiling instead of converting every resource into
-		// a 250+ population boom before the opponent is finished.
-		const operatingPopulationCap = Math.min(Number(observation.population.max) || 200,
-			Number(mergePolicy().expertOperatingPopulationCap) || 200);
-		observation.population.max = Math.max(1, operatingPopulationCap);
-		// IT14.57: trainingPolicy uses population.limit (not max) for free-space math.
-		// Cap BOTH so a 300-pop lobby cannot keep queuing civilians past the 200
-		// operating ceiling after houses have already raised the engine limit to 225+.
+		// Housing and training follow the match cap. Attack-size scaling stays separate.
+		const operatingPopulationCap = this.effectiveOperatingPopulationCap(gameState);
+		observation.population.max = operatingPopulationCap;
 		observation.population.limit = Math.min(Number(observation.population.limit) || operatingPopulationCap,
 			observation.population.max);
 		let frame = stepDecision(this.memory, observation, this.strategyPolicyOverrides(gameState));
@@ -17536,7 +17650,7 @@ export class ExpertDecisionController
 		frame = this.applyFirstBarracksOpeningGate(gameState, frame);
 		if (frame.training && frame.training.action === "TRAIN_CIVILIANS")
 		{
-			const batch = Math.min(frame.training.batch, this.operatingPopulationHeadroom(gameState));
+			const batch = this.trainerResearching(cc) ? 0 : Math.min(frame.training.batch, this.operatingPopulationHeadroom(gameState));
 			frame = { ...frame, training: batch > 0 ? { ...frame.training, batch } : { action: "WAIT" } };
 		}
 		this.setDecisionPriorities(gameState, frame);
@@ -17567,9 +17681,15 @@ export class ExpertDecisionController
 		this.queueExpertCivilianContinuity(gameState, queues, cc);
 		// Let a ready Gymnasium claim one real vacancy before the Barracks refill it.
 		this.trainAthenianSpecialUnits(gameState, queues);
+		// Champions already had first refusal. Do not strand empty population
+		// for a Gymnasium that cannot use it this turn.
+		this.expertChampionReserve = 0;
 		this.trainExpertMilitary(gameState, queues, cc);
-		this.trainExpertHuntingCavalry(gameState, cc);
+		if (!this.trainerResearching(cc))
+			this.trainExpertHuntingCavalry(gameState, cc);
 		this.trainExpertHealerDetachment(gameState, queues);
+		this.fillIdleCombatTrainers(gameState, queues);
+		this.prioritizeIdleTrainers(gameState, queues);
 		this.ensureConstructionOrders(gameState);
 		// Let the normal allocator distribute the opening workers first (including one
 		// civilian per berry bush).  The watchdog then handles only workers the allocator
@@ -17651,7 +17771,7 @@ export class ExpertDecisionController
 		aiWarn("[EXPERT-IT15.8.31] t=" + Math.round(gameState.ai.elapsedTime) +
 			" strat=" + (this.strategyDoctrine && this.strategyDoctrine.id || "-") +
 			" stage=" + frame.stage.stage + " pop=" + gameState.getPopulation() + "/" + gameState.getPopulationLimit() +
-			" opCap=" + Math.min(gameState.getPopulationMax(), Number(mergePolicy().expertOperatingPopulationCap) || 200) + "/" + gameState.getPopulationMax() +
+			" opCap=" + this.effectiveOperatingPopulationCap(gameState) + "/" + gameState.getPopulationMax() +
 			" res=" + Math.round(res.food) + "/" + Math.round(res.wood) + "/" + Math.round(res.stone) + "/" + Math.round(res.metal) +
 			" desired f=" + workers.food + " farm=" + workers.farm + " w=" + workers.wood + " woodCiv=" + workers.woodCivilians + " overflow=" + workers.overflowWood + " b=" + workers.builders + " army=" + (workers.attackCommitted || 0) +
 			" civ=" + reserve.civilians + " reserveMil=" + reserve.reserveMilitary + "/" + reserve.gatheringReserve + "g committedMil=" + reserve.committedMilitary +
