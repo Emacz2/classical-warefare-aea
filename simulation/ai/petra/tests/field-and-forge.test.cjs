@@ -17,9 +17,9 @@ function forge(done,eco,available,lanes=1,defending=false){
   addQueue:n=>queues[n]={plans:[],hasQueuedUnits:()=>false,addPlan:p=>result.push(p.type)},changePriority(){}}},
  getOwnEntitiesByClass:()=>({filter:()=>({hasEntities:()=>false})}),getOwnUnits:()=>[],
  getResources:()=>({food:440,metal:180,wood:210,stone:0}),isResearched:n=>done.includes(n),
- findAvailableTech:()=>available.map(n=>[n,{_template:{affects:'Soldier',cost:{metal:100},
+ findResearchers:()=>[{trainingQueue:()=>[]}],findAvailableTech:()=>available.map(n=>[n,{_template:{affects:'Soldier',cost:{metal:100},
  modifications:[{value:n.includes('resistance')?'Resistance/Entity/Damage/Hack':'Attack/Melee/Damage/Hack'}]}}])};
- const bot={...api,builtByClass:()=>Array(lanes),isP3BoomDoctrine:()=>false,expertP2PushInPreparation:()=>true,
+ const bot={...api,builtByClass:()=>Array.from({length:lanes},()=>({trainingQueue:()=>[]})),isP3BoomDoctrine:()=>false,expertP2PushInPreparation:()=>true,
  expertObservedP2MilitaryTechs:Object.fromEntries(done.map(n=>[n,true])),expertObservedCoreEcoTechs:Array(eco).fill(true)};
  bot.researchExpertP2MilitaryTech(g,queues,defending);
  return result;

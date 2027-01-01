@@ -1369,15 +1369,15 @@ const DEFAULT_POLICY = Object.freeze({
   expertWoundedRetreatBatchCombat: 2,
   expertWoundedRetreatBatchLull: 6,
   expertWoundedReturnSeconds: 90,
-  expertWoundedReplacementBatch: 8,
-  expertWoundedReplacementWaveMinimum: 6,
+  expertWoundedReplacementBatch: 12,
+  expertWoundedReplacementWaveMinimum: 8,
   expertWoundedReplacementWaveCooldownSeconds: 14,
   expertWoundedReplacementHomeReserve: 12,
   // One coherent Town-phase offensive. Fresh troops leave in waves instead of
   // spawning a second independent attack plan or dribbling forward one at a time.
   expertPrimaryOffensiveTargetArmy: 58,
-  expertPrimaryReinforcementWaveMinimum: 6,
-  expertPrimaryReinforcementWaveMaximum: 8,
+  expertPrimaryReinforcementWaveMinimum: 8,
+  expertPrimaryReinforcementWaveMaximum: 12,
   expertPrimaryReinforcementWaveCooldownSeconds: 16,
   // IT14.65 premium units do not sit at home while a primary army is already fighting.
   expertPremiumReinforcementBatch: 8,

@@ -1,0 +1,46 @@
+Petra Expert 15.9.1
+Based on 15.8.9. Replace the petra folder and start a fresh match.
+Check [EXPERT] version=15.9.1 in interestinglog.html.
+Expert's resource multiplier remains 1.15. Captured buildings and broader
+resource forecasting are outside this release.
+
+1. Production from 30 population
+The shared villager and citizenSoldier queues can issue work to several
+empty trainers in one update. Affordable orders can bypass blocked ordinary
+orders. Ordinary batches shrink when funds or population are tight.
+Funded research, limited housing and room for missing siege constrain starts.
+Heroes still use zero population. Watch [EXPERT-DISPATCH] and [EXPERT-IDLE].
+A planned order is not proof that the engine has begun training.
+
+2. Reinforcements and retreat
+Ordinary citizen soldiers stay available for local work after launch.
+Infantry reinforcement groups need at least eight eligible units within
+48 m of a common member. Typical waves are 8-12, up to 15 when finishing.
+A 14-second shared cooldown limits overlapping sends. Specialist assignments
+such as siege and heroes remain separate. Pathfinding can still split groups.
+The main field army tracks losses over up to 24 seconds. Falling enemy
+population is a proxy for damage. Local strength and target progress also
+matter. Severe unfavorable exchanges can trigger the existing retreat and
+rebuild routine. Rush and decisive finishing safeguards remain in place.
+Watch [EXPERT-WAVE], [EXPERT-WOUNDED], [EXPERT-FINISH] and [EXPERT-REBOOM].
+
+3. Simultaneous attacks
+Eight or more detected opponents from one player between 220 and 300 m
+with orders toward the base can trigger early assembly. Defenders leave
+their attack assignments. Launches wait for adequate local defense.
+Distant committed attackers stay together. Watch [EXPERT-DEF] and home-defense.
+
+4. Military research
+An idle forge can use a surplus earlier. Later weapon tiers respond to
+the field army. Military lanes check current funds and pending research
+bills and avoid double-booking a site. The second forge needs active
+military research on the first, two useful available follow-ups and the
+combined budget including construction and a production cushion.
+Compare [EXPERT-P2] queue entries against [EXPERT-RESEARCH] commands.
+
+Verification
+15 Node test suites passed with simulated game state and 60 JavaScript
+files passed module syntax checks. No live 0 A.D. match was run.
+Compare matches with the same map, seed, civilizations and doctrine when
+possible. Measure idle seconds, wave sizes, the population difference
+before and after first contact, and forge activity before forge two.

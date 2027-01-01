@@ -368,8 +368,149 @@ QueueManager.prototype.switchResource = function(gameState, res)
 };
 
 // Start the next item in the queue if we can afford it.
+// Run after distribution, before any commands spend the simulation snapshot.
+// Fund at most one order per empty facility. Never count the same money twice.
+QueueManager.prototype.startExpertTrainers = function(gameState, controller)
+{
+	const served = new Set();
+	const free = this.getAvailableResources(gameState);
+	const codes = Resources.GetCodes();
+	const blocked = new Set();
+	const donors = [];
+	for (const [name, q] of this.queueArrays)
+	{
+		const head = q.getNext();
+		if (head?.category === "technology" && !q.paused)
+		{
+			// A funded phase or trainer unlock has first claim on its researcher.
+			if (this.accounts[name].canAfford(head.getCost()))
+			{
+				const researchers = head.getBestResearchers(gameState);
+				if (researchers)
+					for (const ent of researchers.values())
+						if (!blocked.has(ent.id()) && !ent.trainingQueue()?.length)
+						{
+							blocked.add(ent.id());
+							break;
+						}
+			}
+			continue;
+		}
+		// Only release funds above the next bill. Leave research, housing
+		// and all protected strategic accounts alone.
+		if (["villager", "citizenSoldier", "economicBuilding", "militaryBuilding", "dropsites", "field"].includes(name))
+			donors.push({ name, q });
+	}
+	const spent = new Set();
+	const accounted = controller.HQ.getAccountedPopulation(gameState);
+	let hardRoom = Math.min(gameState.getPopulationLimit(), controller.effectiveOperatingPopulationCap(gameState)) - accounted;
+	let siege = controller.expertStrategicPopulationReserve || 0;
+	for (const [, q] of this.queueArrays)
+		for (const plan of q.plans)
+			if (plan.metadata?.expertDecisionTraining === "siege")
+				siege += plan.number * controller.unitPopulationCost(gameState, plan.type);
+	let room = Math.min(gameState.getPopulationLimit(), controller.effectiveOperatingPopulationCap(gameState) - siege) - accounted;
+	for (const name of ["villager", "citizenSoldier"])
+	{
+		const q = this.queues[name];
+		if (!q || q.paused)
+			continue;
+		const account = this.accounts[name];
+		for (const plan of [...q.plans])
+		{
+			const meta = plan.metadata;
+			if (plan.category !== "unit" || !meta?.expertDecisionLayer || !meta.trainer)
+				continue;
+			const id = meta.trainer;
+			if (blocked.has(id) || spent.has(id))
+				continue;
+			const trainer = gameState.getEntityById(id);
+			if (!trainer || trainer.owner() !== PlayerID || trainer.trainingQueue()?.length ||
+			    trainer.foundationProgress?.() !== undefined || !plan.isGo(gameState) || !plan.canStart(gameState))
+				continue;
+			const priority = q.getNext();
+			if (priority !== plan && priority.metadata?.expertDecisionSpecial &&
+			    priority.metadata.expertDecisionSpecial !== "combat-refill")
+				continue;
+			const donorsNow = donors.filter(d => d.name !== name).map(d => ({
+				account: this.accounts[d.name], keep: d.q.getNext()?.getCost() || {}
+			}));
+			const pop = controller.unitPopulationCost(gameState, plan.type);
+			const ordinary = ["soldier", "civilian"].includes(meta.expertDecisionTraining) ||
+				meta.expertDecisionSpecial === "combat-refill";
+			if (pop && pop * plan.number > hardRoom && !ordinary) continue;
+			let count = pop && ordinary ? Math.min(plan.number, Math.floor(Math.min(room, hardRoom) / pop)) : plan.number;
+			// When a full batch would starve another idle trainer, leave
+			// enough for one unit there, provided both can actually start.
+			const peers = new Set();
+			const keep = {};
+			if (ordinary && count > 1)
+				for (const other of q.plans)
+				{
+					const peer = other.metadata?.trainer;
+					if (!peer || peer === id || blocked.has(peer) || spent.has(peer) || peers.has(peer) ||
+					    !other.metadata.expertDecisionLayer || other.category !== "unit" ||
+					    gameState.getEntityById(peer)?.trainingQueue()?.length !== 0) continue;
+					if (codes.some(r => (other.cost[r] || 0) + (keep[r] || 0) + (plan.cost[r] || 0) >
+						account[r] + Math.max(0, free[r]) + donorsNow.reduce((n,d) =>
+							n + Math.max(0, d.account[r] - (d.keep[r] || 0)), 0))) continue;
+					peers.add(peer);
+					for (const r of codes) keep[r] = (keep[r] || 0) + (other.cost[r] || 0);
+				}
+			if (peers.size && pop) count = Math.min(count, Math.max(1, Math.floor(room / pop) - peers.size));
+			for (const r of codes)
+			{
+				const unit = plan.cost[r] || 0;
+				if (!unit) continue;
+				const spare = donorsNow.reduce((n,d) => n + Math.max(0, d.account[r] - (d.keep[r] || 0)), 0);
+				const available = account[r] + Math.max(0, free[r]) + spare;
+				count = Math.min(count, Math.floor(available / unit),
+					Math.max(1, Math.floor((available - (keep[r] || 0)) / unit)));
+			}
+			if (count < 1 || count < plan.number && !["soldier","civilian"].includes(meta.expertDecisionTraining))
+				continue;
+			plan.number = count;
+			const cost = plan.getCost();
+			for (const r of codes)
+			{
+				let need = Math.max(0, cost[r] - account[r]);
+				const take = Math.min(need, Math.max(0, free[r]));
+				account[r] += take;
+				free[r] -= take;
+				need -= take;
+				for (const d of donorsNow)
+				{
+					if (!need) break;
+					const amount = Math.min(need, Math.max(0, d.account[r] - (d.keep[r] || 0)));
+					d.account[r] -= amount;
+					account[r] += amount;
+					need -= amount;
+				}
+			}
+			if (!account.canAfford(cost))
+				continue;
+			const index = q.plans.indexOf(plan);
+			q.plans.splice(index, 1);
+			account.subtract(cost);
+			hardRoom -= pop * count;
+			if (meta.expertDecisionTraining !== "siege") room -= pop * count;
+			spent.add(id);
+			served.add(name);
+			this.finishingTime = gameState.ai.elapsedTime;
+			q.switched = 0;
+			plan.start(gameState);
+			aiWarn("[EXPERT-DISPATCH] t=" + Math.round(this.finishingTime) + " trainer=" + id +
+				" type=" + plan.type + " count=" + count + " bypass=" + index);
+		}
+	}
+	return { served, blocked, spent };
+};
+
 QueueManager.prototype.startNextItems = function(gameState)
 {
+	const controller = gameState.ai.HQ.expertDecisionController;
+	const dispatch = controller?.isActive(gameState) && gameState.getPopulation() >= 30 ?
+		this.startExpertTrainers(gameState, controller) : undefined;
 	for (const q of this.queueArrays)
 	{
 		const name = q[0];
@@ -377,6 +518,18 @@ QueueManager.prototype.startNextItems = function(gameState)
 		if (queue.hasQueuedUnits() && !queue.paused)
 		{
 			const item = queue.getNext();
+			if (dispatch?.served.has(name))
+				continue;
+			if (dispatch && item.category === "unit" && item.metadata?.expertDecisionLayer)
+			{
+				const id = item.metadata.trainer;
+				if (dispatch.blocked.has(id) || dispatch.spent.has(id) ||
+				    id && (!gameState.getEntityById(id) || gameState.getEntityById(id).owner() !== PlayerID ||
+				        controller.trainerResearching(gameState.getEntityById(id)) ||
+				        ["villager", "citizenSoldier"].includes(name) &&
+				        !gameState.getEntityById(id).trainingQueue()?.length))
+					continue;
+			}
 			if (this.accounts[name].canAfford(item.getCost()) && item.canStart(gameState))
 			{
 				// canStart may update the cost because of the costMultiplier so we must check it again

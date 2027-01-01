@@ -1638,6 +1638,9 @@ AttackPlan.prototype.addExpertReinforcement = function(gameState, ent)
 {
 	if (!ent || !ent.position() || !this.isStarted() || !this.isAvailableUnit(gameState, ent))
 		return false;
+	ent.setMetadata(PlayerID, "expertCombatOwnerPlan", this.name);
+	ent.setMetadata(PlayerID, "expertCombatOwner", "plan:" + this.name);
+	ent.setMetadata(PlayerID, "expertCombatActivatedPlan", this.name);
 	ent.setMetadata(PlayerID, "plan", this.name);
 	ent.setMetadata(PlayerID, "role", Worker.ROLE_ATTACK);
 	ent.setMetadata(PlayerID, "subrole", this.state === "walking" ? Worker.SUBROLE_WALKING : Worker.SUBROLE_ATTACKING);
@@ -3234,6 +3237,12 @@ AttackPlan.prototype.removeUnit = function(ent, update)
 			ent.setMetadata(PlayerID, "role", undefined);
 		ent.setMetadata(PlayerID, "subrole", undefined);
 	}
+	if (ent.getMetadata(PlayerID, "expertCombatOwnerPlan") === this.name)
+	{
+		ent.setMetadata(PlayerID, "expertCombatOwnerPlan", -1);
+		ent.setMetadata(PlayerID, "expertCombatOwner", "reserve");
+		ent.setMetadata(PlayerID, "expertCombatActivatedPlan", undefined);
+	}
 	ent.setMetadata(PlayerID, "plan", -1);
 	if (update)
 		this.unitCollection.updateEnt(ent);
@@ -3378,6 +3387,8 @@ AttackPlan.prototype.Serialize = function()
 		"expertLaunchEnemyPopulation": this.expertLaunchEnemyPopulation,
 		"expertLowestEnemyPopulation": this.expertLowestEnemyPopulation,
 		"expertOwnLosses": this.expertOwnLosses,
+		"expertTradeSamples": this.expertTradeSamples,
+		"expertWaveAfter": this.expertWaveAfter,
 		"expertDefensiveThreatUntil": this.expertDefensiveThreatUntil,
 		"expertLastScreenUpdate": this.expertLastScreenUpdate,
 		"expertLastScreenLog": this.expertLastScreenLog,

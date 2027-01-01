@@ -30,7 +30,20 @@ const plan={expertAuthorityOwned:true,targetPlayer:1,name:0,unitCollection:{leng
 const units=Array.from({length:94},(_,i)=>({id:()=>i+1,position:()=>[1,1],hasClass:k=>k==='CitizenSoldier',getMetadata:(_p,k)=>k==='plan'?-1:undefined}));
 let attached=0;
 const owner={isExpertControlActive:()=>true,HQ:{attackManager:{}},expertAdoptExistingCombatPlans:()=>{},expertEnsureCombatPlan:()=>{},expertCombatPlans:started=>started===true?[plan]:[],finishingState:()=>({active:true,targetPlayer:1,enemyPopulation:1}),expertAttachEntityToPlan:()=>{attached++;plan.unitCollection.length++;return true;},expertActivatePreownedMilitary:()=>{}};
-ctx.update.call(owner,{getOwnUnits:()=>new Map(units.map(u=>[u.id(),u]))});
+const manager = fs.readFileSync(base + '/attackManager.js', 'utf8').replace(/\r/g,'');
+const wave = manager.slice(manager.indexOf('AttackManager.prototype.expertWaveGroup ='),manager.indexOf('// Net population change'));
+ctx.SquareVectorDistance=towerCtx.SquareVectorDistance;
+vm.runInContext('function AttackManager(){};'+wave+';this.wave=AttackManager.prototype.expertWaveGroup;',ctx);
+owner.HQ.attackManager.expertWaveGroup=ctx.wave;
+plan.addExpertReinforcement=owner.expertAttachEntityToPlan;
+plan.isAvailableUnit=(_g,e)=>e.id()>attached;
+for(const u of units)u.healthLevel=()=>1;
+const game={ai:{HQ:owner.HQ,elapsedTime:1},getOwnUnits:()=>new Map(units.map(u=>[u.id(),u]))};
+ctx.update.call(owner,game);
+assert.equal(attached,12,'first finishing wave');
+ctx.update.call(owner,game);
+assert.equal(attached,12,'cooldown prevents duplicate waves');
+for(let i=0;i<6;++i){game.ai.elapsedTime+=15;ctx.update.call(owner,game);}
 assert.equal(attached,78,'coherent finishing reinforcement uses idle military reserves');
 assert.equal(plan.unitCollection.length,80);
 const constructStart=code.indexOf('\n\tassignIdleConstruction(');

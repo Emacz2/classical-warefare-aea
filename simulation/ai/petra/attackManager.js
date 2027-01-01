@@ -516,6 +516,64 @@ AttackManager.prototype.getExpertP2AttackTechGate = function(gameState)
 	return { ready: completed >= required, completed, researching, active, required, mode: "p2-tech-push" };
 };
 
+// Choose a compact departure group. A unit that cannot actually join
+// must not count toward the minimum. All infantry paths share a cooldown.
+AttackManager.prototype.expertWaveGroup = function(gameState, attack, candidates, limit, minimum = 8)
+{
+	const now = gameState.ai.elapsedTime;
+	const defense = gameState.ai.HQ.expertDecisionController?.expertDefenseState;
+	if (limit < minimum || now < attack.expertWaveAfter || now < attack.expertTacticalRegroupUntil ||
+	    defense?.active && (defense.outmatched || defense.stage === "assemble" || defense.defenderStrength < defense.foeStrength))
+		return [];
+	const ready = candidates.filter(ent => ent.position() && ent.healthLevel() >= 0.75 &&
+		ent.getMetadata(PlayerID, "expertCombatRetreatUntil") === undefined &&
+		ent.getMetadata(PlayerID, "expertWoundedReturnUntil") === undefined &&
+		ent.getMetadata(PlayerID, "expertDefenseMobilized") === undefined &&
+		ent.getMetadata(PlayerID, "expertDecisionTaskId") === undefined && attack.isAvailableUnit(gameState, ent));
+	if (ready.length < minimum)
+		return [];
+	for (const anchor of ready)
+	{
+		const group = ready.filter(ent => SquareVectorDistance(ent.position(), anchor.position()) <= 48 * 48);
+		if (group.length < minimum)
+			continue;
+		attack.expertWaveAfter = now + 14;
+		const size = limit >= 16 && limit < 20 ? limit - 8 : Math.min(15, limit > 19 ? 12 : limit);
+		return group.slice(0, size);
+	}
+	return [];
+};
+
+// Net population change is only a proxy. Require local inferiority and
+// stalled objective progress before abandoning a previously successful push.
+AttackManager.prototype.expertRecentExchange = function(gameState, attack, decision)
+{
+	if (this.Config.difficulty < difficulty.EXPERT || !attack.isStarted() ||
+	    ![AttackPlan.TYPE_DEFAULT, AttackPlan.TYPE_HUGE_ATTACK].includes(attack.type))
+		return;
+	const pop = gameState.sharedScript?.playersData?.[attack.targetPlayer]?.popCount;
+	if (!Number.isFinite(pop)) return;
+	const now = gameState.ai.elapsedTime;
+	const samples = (attack.expertTradeSamples || []).filter(x => now - x.time <= 24 && x.player === attack.targetPlayer);
+	const last = samples[samples.length - 1];
+	if (last && now - last.time < 3) return;
+	const current = { ...this.expertFinishingTargetProgress(attack), time: now, player: attack.targetPlayer,
+		pop, losses: attack.expertOwnLosses || 0 };
+	samples.push(current);
+	attack.expertTradeSamples = samples;
+	const first = samples[0];
+	const lost = current.losses - first.losses;
+	const damage = Math.max(0, first.pop - pop);
+	if (now - first.time < 8 || lost < 6 || damage * 2 >= lost || decision.decisiveLiveDominance ||
+	    current.targetId !== first.targetId || current.health < first.health - 0.04 || current.capture > first.capture)
+		return;
+	const b = this.expertRushLocalBalance(gameState, attack, undefined, undefined, true);
+	if (b.enemyCombat < 6 || !(b.enemyPower > b.ownPower * 1.12)) return;
+	attack.expertWaveAfter = Math.max(attack.expertWaveAfter || 0, now + 10);
+	if (lost >= Math.max(8, Math.ceil(attack.unitCollection.length * 0.20)) && b.enemyPower > b.ownPower * 1.3)
+		Object.assign(decision, { abort: true, pressureHold: false, losses: lost, enemyDamage: damage, balance: b });
+};
+
 AttackManager.prototype.reinforceExpertFinishingAttack = function(gameState, finishing)
 {
 	if (!finishing || gameState.ai.playedTurn % 5 !== 0)
@@ -563,7 +621,7 @@ AttackManager.prototype.reinforceExpertFinishingAttack = function(gameState, fin
 	const room = Math.max(0, desiredArmy - attack.unitCollection.length);
 	const batch = Math.min(room, Math.max(1, Number(policy.expertFinishingReinforcementBatch) || 6));
 	const selectedSiege = siege.slice(0, Math.min(2, batch));
-	const selected = [...selectedSiege, ...citizen.slice(0, Math.min(batch - selectedSiege.length, availableCitizens))];
+	const selected = [...selectedSiege, ...this.expertWaveGroup(gameState, attack, citizen, Math.min(room - selectedSiege.length, availableCitizens, 12))];
 	let added = 0;
 	for (const ent of selected)
 		if (attack.addExpertReinforcement && attack.addExpertReinforcement(gameState, ent))
@@ -751,11 +809,9 @@ AttackManager.prototype.reinforceExpertWoundedReplacements = function(gameState,
 	if (!available)
 		return 0;
 	const now = Number(gameState.ai.elapsedTime) || 0;
-	const balance = this.expertRushLocalBalance(gameState, attack);
-	const closeCombat = balance.enemyCombat > 0 || balance.defenses > 0;
 	const waveMin = Math.max(1, Number(policy.expertWoundedReplacementWaveMinimum) || 6);
 	const demand = Math.max(0, Number(attack.expertWoundedReplacementDemand) || 0);
-	if (closeCombat && demand < waveMin)
+	if (demand < waveMin)
 		return 0;
 	if (now < (Number(attack.expertLastWoundedReplacementWave) || -99999) +
 	    (Number(policy.expertWoundedReplacementWaveCooldownSeconds) || 14))
@@ -768,7 +824,7 @@ AttackManager.prototype.reinforceExpertWoundedReplacements = function(gameState,
 	});
 	const batch = Math.min(available, Math.max(1, Number(policy.expertWoundedReplacementBatch) || 8), demand);
 	let added = 0;
-	for (const ent of candidates.slice(0, batch))
+	for (const ent of this.expertWaveGroup(gameState, attack, candidates, batch))
 		if (attack.addExpertReinforcement && attack.addExpertReinforcement(gameState, ent))
 			++added;
 	if (added)
@@ -833,7 +889,7 @@ AttackManager.prototype.reinforceExpertPrimaryAttackWave = function(gameState, a
 		candidates.sort((a, b) => SquareVectorDistance(a.position(), home) - SquareVectorDistance(b.position(), home) || a.id() - b.id());
 	const batch = Math.min(deficit, available, Math.max(waveMin, Number(policy.expertPrimaryReinforcementWaveMaximum) || 8));
 	let added = 0;
-	for (const ent of candidates.slice(0, batch))
+	for (const ent of this.expertWaveGroup(gameState, attack, candidates, batch))
 		if (attack.addExpertReinforcement && attack.addExpertReinforcement(gameState, ent))
 			++added;
 	if (added)
@@ -895,7 +951,7 @@ AttackManager.prototype.attachExpertPremiumUnitsToActiveAttack = function(gameSt
 	});
 	const batch = Math.min(candidates.length, Math.max(1, Number(policy.expertPremiumReinforcementBatch) || 8));
 	let added = 0;
-	for (const ent of candidates.slice(0, batch))
+	for (const ent of this.expertWaveGroup(gameState, attack, candidates, batch))
 		if (attack.addExpertReinforcement && attack.addExpertReinforcement(gameState, ent))
 			++added;
 	if (added)
@@ -2620,6 +2676,11 @@ AttackManager.prototype.update = function(gameState, queues, events)
 		{
 			const attack = this.upcomingAttacks[attackType][i];
 			attack.checkEvents(gameState, events);
+			const home = gameState.ai.HQ.expertDecisionController?.expertDefenseState;
+			if (attack.expertAuthorityOwned && attack.expertLaunchAuthorized && home?.active &&
+			    (home.outmatched || home.defenderStrength < 1.15 * home.foeStrength ||
+			     home.stage === "assemble" && home.assemblyFraction < 0.65))
+				continue;
 			if (expertFinishing && attack.state === AttackPlan.STATE_UNEXECUTED &&
 			    attack.unitCollection.length >= Math.max(1, Number(mergePolicy().expertFinishingForceStartSize) || 8))
 			{
@@ -2929,6 +2990,7 @@ AttackManager.prototype.update = function(gameState, queues, events)
 				continue;
 			}
 			const badExchange = this.expertBadExchangeDecision(gameState, attack);
+			this.expertRecentExchange(gameState, attack, badExchange);
 			if (!finishPersistence.persist && badExchange.pressureHold)
 			{
 				const b = badExchange.balance || {};

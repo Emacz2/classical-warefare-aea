@@ -1,4 +1,5 @@
 import { ResourcesManager } from "simulation/ai/common-api/resources.js";
+import { aiWarn } from "simulation/ai/common-api/utils.js";
 import { QueuePlan } from "simulation/ai/petra/queueplan.js";
 
 export function ResearchPlan(gameState, type, rush = false)
@@ -42,6 +43,9 @@ ResearchPlan.prototype.getBestResearchers = function(gameState, noRequirementChe
 	let researchers;
 	for (const ent of allResearchers.values())
 	{
+		if (!noRequirementCheck && this.metadata?.expertMilitaryTech === "p2" &&
+		    (ent.trainingQueue()?.length || gameState.ai.HQ.turnCache.expertResearchSites?.has(ent.id())))
+			continue;
 		const cost = this.template.costSum(ent);
 		if (cost === costMin)
 			researchers.push(ent);
@@ -67,7 +71,16 @@ ResearchPlan.prototype.start = function(gameState)
 	// Drop anything in the queue if we rush it.
 	if (this.rush)
 		this.researchers[0].stopAllProduction(0.45);
+	if (this.researchers[0].hasClass("Forge") || this.metadata?.expertMilitaryTech === "p2")
+	{
+		const cache = gameState.ai.HQ.turnCache;
+		if (!cache.expertResearchSites) cache.expertResearchSites = new Set();
+		cache.expertResearchSites.add(this.researchers[0].id());
+	}
 	this.researchers[0].research(this.type);
+	if (this.metadata?.expertMilitaryTech)
+		aiWarn("[EXPERT-RESEARCH] issued=" + this.type + " site=" + this.researchers[0].id() +
+			" t=" + Math.round(gameState.ai.elapsedTime));
 	this.onStart(gameState);
 };
 
