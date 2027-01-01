@@ -37,6 +37,17 @@ ExpertFixedConstructionPlan.prototype.getExplicitBuilder = function(gameState)
 	const builder = gameState.getEntityById(Number(this.metadata.expertBuilderId));
 	if (!builder || !builder.position || !builder.position() || !builder.isBuilder || !builder.isBuilder())
 		return undefined;
+	// The starter may have been reassigned between rebind and dispatch.
+	if (["forge", "gymnasium", "arsenal"].includes(this.metadata.expertDecisionKind))
+	{
+		const task = builder.getMetadata(PlayerID, "expertDecisionTaskId");
+		const plan = builder.getMetadata(PlayerID, "plan");
+		if (builder.owner() !== PlayerID || task !== undefined && task !== this.metadata.expertTaskId ||
+		    plan !== undefined && plan !== -1 ||
+		    ["expertDefenseMobilized", "PartOfArmy", "transport", "expertCivilianEvacuating"].some(k =>
+		        builder.getMetadata(PlayerID, k) !== undefined) || builder.unitAIState?.().includes(".COMBAT."))
+			return undefined;
+	}
 	const carrying = builder.resourceCarrying ? builder.resourceCarrying() || [] : [];
 	if (carrying.some(item => item && Number(item.amount) > 0))
 		return undefined;

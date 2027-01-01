@@ -3849,6 +3849,8 @@ export class ExpertDecisionController
 		if (!manager)
 			return undefined;
 		const doctrine = this.ensureStrategicDoctrine(gameState);
+		const targetPlayer = this.expertCombatTargetPlayer(gameState);
+		if (targetPlayer === undefined) return undefined;
 		const data = { "expertAuthorityOwned": true };
 		if (type === AttackPlan.TYPE_RUSH)
 			data.targetSize = Math.max(12, Number(doctrine.rushSize) || 20);
@@ -3863,7 +3865,7 @@ export class ExpertDecisionController
 		}
 		else
 			++manager.attackNumber;
-		plan.targetPlayer = this.expertCombatTargetPlayer(gameState);
+		plan.targetPlayer = targetPlayer;
 		plan.expertAuthorityReason = reason;
 		plan.init(gameState);
 		manager.upcomingAttacks[type].push(plan);
@@ -3887,6 +3889,128 @@ export class ExpertDecisionController
 			plan.expertLaunchAuthorized = alreadyCrossedLaunchBoundary;
 			aiWarn("[EXPERT-AUTH] adopted legacy plan=" + plan.name + " state=" + plan.expertAuthorityState);
 		}
+	}
+
+	// Evaluate before the doctrine decides whether to create an attack. Preview
+	// the exact force and target without claiming anyone until the checks pass.
+	tryExpertOpportunity(gameState, cc)
+	{
+		const manager = this.HQ.attackManager;
+		const now = gameState.ai.elapsedTime;
+		const reply = this.expertCounterWindow;
+		const counter = reply && now <= reply.until;
+		if (!manager || !cc.position() || this.expertDefenseState.active || now < manager.expertReboomUntil ||
+		    now < manager.expertRushRecoveryUntil || now < this.nextExpertOpportunity ||
+		    gameState.currentPhase() < 2 && !counter)
+			return false;
+		this.nextExpertOpportunity = now + (counter ? 5 : 12);
+		const plans = this.expertCombatPlans();
+		const existing = plans[0];
+		if (plans.length > 1 || existing && (!existing.expertAuthorityOwned || existing.expertLaunchAuthorized ||
+		    existing.type !== AttackPlan.TYPE_DEFAULT || existing.state !== AttackPlan.STATE_UNEXECUTED))
+			return false;
+		const enemy = existing?.targetPlayer ?? (counter ? reply.enemy : this.expertCombatTargetPlayer(gameState));
+		const data = gameState.sharedScript.playersData[enemy];
+		if (!data || data.state === "defeated" || !gameState.isPlayerEnemy(enemy) || !(data.popCount > 0))
+			return false;
+		const ratio = gameState.getPopulation() / data.popCount;
+		const won = counter && enemy === reply.enemy && reply.peak - data.popCount >= 20;
+		const minimum = ratio >= 2 ? 40 : ratio >= 1.6 ? 50 : won && ratio >= 1.35 ? 60 : 0;
+		if (!minimum) return false;
+		const origin = cc.position();
+		const access = getLandAccess(gameState, cc);
+		const targets = Array.from(gameState.getEnemyStructures(enemy).values()).filter(e =>
+			e.position() && e.hasClass("CivCentre") && getLandAccess(gameState, e) === access);
+		targets.sort((a,b) => SquareVectorDistance(a.position(), origin) - SquareVectorDistance(b.position(), origin));
+		if (!targets.length) return false;
+		const veterans = new Set(counter ? reply.ids : []);
+		const pool = [];
+		for (const ent of gameState.getOwnUnits().values())
+		{
+			const id = ent.getMetadata(PlayerID, "plan");
+			if (id !== undefined && id !== -1 || !ent.position() || ent.healthLevel() < 0.75 ||
+			    !ent.hasClass("Infantry") || !(ent.hasClass("CitizenSoldier") || ent.hasClass("Champion")) ||
+			    !ent.attackTypes()?.length || getLandAccess(gameState, ent) !== access ||
+			    SquareVectorDistance(ent.position(), origin) > 210 * 210 ||
+			    [TASK_KEY, EXPERT_DEFENSE, "transport", "transporter", "garrisonHolder", "PartOfArmy",
+			     "expertCombatRetreatUntil", "expertWoundedReturnUntil"].some(k => ent.getMetadata(PlayerID, k) !== undefined))
+				continue;
+			pool.push(ent);
+		}
+		// Retain a real, healthy home reserve even after a rout.
+		const force = existing ? Array.from(existing.unitCollection.values()) : [];
+		if (pool.length < 12 || force.length + pool.length - 12 < minimum ||
+		    force.some(e => !e.position() || e.healthLevel() < 0.75 || getLandAccess(gameState, e) !== access ||
+		        e.getMetadata(PlayerID, TASK_KEY) !== undefined || e.getMetadata(PlayerID, EXPERT_DEFENSE) !== undefined))
+			return false;
+		pool.sort((a,b) => Number(veterans.has(b.id())) - Number(veterans.has(a.id())) ||
+			b.healthLevel() - a.healthLevel() || a.id() - b.id());
+		const extra = pool.slice(0, Math.min(pool.length - 12, Math.max(0, 100 - force.length)));
+		force.push(...extra);
+		const melee = force.filter(e => e.hasClass("Melee")).length;
+		if (melee < Math.ceil(force.length * 0.25)) return false;
+		const probe = { type: AttackPlan.TYPE_DEFAULT, name: existing?.name ?? -1, targetPlayer: enemy,
+			target: targets[0], targetPos: targets[0].position(), position: origin, rallyPoint: origin, unitCollection: force };
+		const gate = manager.expertP1TimingWindowDecision(gameState, probe);
+		const strength = unit => this.combatStrength(unit) * Math.sqrt(unit.healthLevel());
+		const power = force.reduce((sum,e) => sum + strength(e), 0);
+		let opposition = 0;
+		for (const ent of gameState.getEnemyUnits(enemy).values())
+			if (ent.position() && this.isCombatUnit(ent) && !ent.hasClass("Animal"))
+				opposition += strength(ent);
+		const ready = gate.launch && power > 0 && power >= 1.25 * opposition &&
+			gate.attackers >= minimum && gate.attackers >= 1.2 * gate.knownEnemyCombat &&
+			getLandAccess(gameState, probe.target) === access &&
+			(gate.staticDefenses <= 2 || this.expertBuildingSiegeStatus(gameState).existing > 0);
+		aiWarn("[EXPERT-OPPORTUNITY] t=" + Math.round(now) + " enemy=" + enemy + " pop=" +
+			gameState.getPopulation() + "/" + data.popCount + " force=" + force.length + " known=" +
+			gate.knownEnemyCombat + " power=" + Math.round(power) + "/" + Math.round(opposition) + " decision=" + (ready ? "launch" : "hold") + " check=" + gate.reason);
+		if (!ready) return false;
+		const reason = won ? "counterattack" : "dominance";
+		const plan = existing || this.createExpertCombatPlan(gameState, AttackPlan.TYPE_DEFAULT, reason);
+		if (!plan) return false;
+		plan.targetPlayer = enemy;
+		plan.target = probe.target;
+		plan.targetPos = probe.targetPos;
+		plan.path = undefined;
+		for (const ent of extra) this.expertAttachEntityToPlan(plan, ent);
+		if (this.expertAuthorizeCombatLaunch(gameState, plan, reason))
+		{
+			this.expertCounterWindow = undefined;
+			this.nextExpertOpportunity = now + 45;
+			return true;
+		}
+		return false;
+	}
+
+	// A departing army is a single commitment. If ordinary home troops
+	// cannot handle the threat, end its march before giving defensive orders.
+	interceptExpertMarch(gameState, cc, threat, local)
+	{
+		const free = local.filter(ent => !(ent.getMetadata(PlayerID, "plan") >= 0));
+		if (free.length >= threat.count * 1.25 &&
+		    free.reduce((n,e) => n + this.combatStrength(e), 0) >= threat.strength * 1.35)
+			return;
+		const manager = this.HQ.attackManager;
+		const redirected = [];
+		for (const plan of this.expertCombatPlans())
+		{
+			if (!plan.expertAuthorityOwned || plan.type === AttackPlan.TYPE_RUSH && !plan.expertLaunchAuthorized) continue;
+			const started = plan.isStarted();
+			if (started && plan.state !== "walking") continue;
+			const members = Array.from(plan.unitCollection.values());
+			const close = members.filter(e => e.position() && SquareVectorDistance(e.position(), cc.position()) <= 125 * 125);
+			if (!close.length || close.length < members.length * 0.65 ||
+			    threat.count < Math.min(12, Math.ceil(members.length / 4)) && !threat.siegeCount) continue;
+			const list = (started ? manager.startedAttacks : manager.upcomingAttacks)[plan.type];
+			const index = list.indexOf(plan);
+			if (index < 0) continue;
+			plan.Abort(gameState);
+			list.splice(index, 1);
+			redirected.push(...close.map(e => e.id()));
+			aiWarn("[EXPERT-INTERCEPT] plan=" + plan.name + " redirected=" + close.length + " threat=" + threat.count);
+		}
+		return redirected;
 	}
 
 	expertEnsureCombatPlan(gameState)
@@ -4064,7 +4188,7 @@ export class ExpertDecisionController
 
 	expertAssignReserveToPlan(gameState, plan)
 	{
-		if (!plan || !plan.expertAuthorityOwned || plan.state !== AttackPlan.STATE_UNEXECUTED)
+		if (!plan || !plan.expertAuthorityOwned || plan.state !== AttackPlan.STATE_UNEXECUTED || plan.expertLaunchAuthorized)
 			return 0;
 		const doctrine = this.ensureStrategicDoctrine(gameState);
 		const policy = mergePolicy();
@@ -4089,7 +4213,8 @@ export class ExpertDecisionController
 			const assigned = ent.getMetadata(PlayerID, "plan");
 			if (assigned !== undefined && assigned !== -1)
 				continue;
-			if (ent.getMetadata(PlayerID, EXPERT_DEFENSE) !== undefined || ent.getMetadata(PlayerID, "garrisonHolder") !== undefined ||
+			if (ent.getMetadata(PlayerID, TASK_KEY) !== undefined ||
+			    ent.getMetadata(PlayerID, EXPERT_DEFENSE) !== undefined || ent.getMetadata(PlayerID, "garrisonHolder") !== undefined ||
 			    ent.getMetadata(PlayerID, "expertWoundedReturnUntil") !== undefined || ent.getMetadata(PlayerID, "expertCombatRetreatUntil") !== undefined ||
 			    ent.getMetadata(PlayerID, "expertDecisionTraining") === "hunt_cavalry")
 				continue;
@@ -4399,7 +4524,8 @@ export class ExpertDecisionController
 		if (!this.isExpertControlActive(gameState) || !this.HQ.attackManager)
 			return;
 		this.expertAdoptExistingCombatPlans(gameState);
-		this.expertEnsureCombatPlan(gameState);
+		if (!this.expertDefenseState?.intercepted)
+			this.expertEnsureCombatPlan(gameState);
 		for (const plan of this.expertCombatPlans(false))
 			if (plan && plan.expertAuthorityOwned)
 			{
@@ -5321,6 +5447,13 @@ export class ExpertDecisionController
 			if (ent.getMetadata(PlayerID, "PartOfArmy") === undefined && ent.position && ent.position() && ent.stopMoving)
 				ent.stopMoving();
 		}
+		const state = this.expertDefenseState;
+		if (state.enemy !== undefined && state.peak > 0)
+		{
+			this.expertCounterWindow = { enemy: state.enemy, peak: state.peak,
+				until: gameState.ai.elapsedTime + 60, ids: state.responseIds || [] };
+			this.nextExpertOpportunity = gameState.ai.elapsedTime;
+		}
 		aiWarn("[EXPERT-DEF] cleared stage=" + this.expertDefenseState.stage + " reason=" + reason);
 		this.expertDefenseState = { "active": false, "stage": "idle", "startedAt": -99999, "lastSeen": Number(gameState.ai.elapsedTime) || 0 };
 	}
@@ -5437,12 +5570,18 @@ export class ExpertDecisionController
 
 		// Count only units that can realistically intercept. Keep the distant
 		// field army together instead of recalling its members individually.
-		const availableDefenders = this.expertDefenders(gameState).filter(ent => {
+		const local = this.expertDefenders(gameState).filter(ent => {
 			const pos = entityPosition(ent);
 			if (!pos || ent.getMetadata(PlayerID, TASK_KEY) !== undefined) return false;
 			const id = ent.getMetadata(PlayerID, "plan");
 			const committed = id >= 0 && this.HQ.attackManager?.getPlan(id)?.isStarted();
-			return SquareVectorDistance(pos, cc.position()) <= (committed ? 115 * 115 : 210 * 210);
+			return SquareVectorDistance(pos, cc.position()) <= (committed ? 125 * 125 : 210 * 210);
+		});
+		const intercepted = this.interceptExpertMarch(gameState, cc, threat, local);
+		const availableDefenders = local.filter(ent => {
+			const id = ent.getMetadata(PlayerID, "plan");
+			const plan = id >= 0 && this.HQ.attackManager?.getPlan(id);
+			return !plan || !plan.expertAuthorityOwned || plan.type === AttackPlan.TYPE_RUSH && !plan.expertLaunchAuthorized;
 		});
 		const availableDefenderStrength = availableDefenders.reduce((sum, ent) => sum + this.combatStrength(ent), 0);
 		const outmatched = threat.strength > Math.max(1, availableDefenderStrength) * policy.defenseTowerOutmatchedRatio ||
@@ -5458,6 +5597,17 @@ export class ExpertDecisionController
 				"active": true, "stage": "assemble", "startedAt": now, "lastSeen": now,
 				"rallyPoint": [ccPos[0], ccPos[1]], "responseIds": []
 			};
+		if (intercepted?.length)
+		{
+			state.intercepted = true;
+			// Preserve the local march as a single response to a major attack.
+			const limit = Math.ceil(threat.count * 1.5);
+			state.responseIds = [...new Set([...state.responseIds, ...intercepted])].slice(0, limit);
+		}
+		const attacker = threat.entities[0].owner();
+		if (state.enemy === undefined) state.enemy = attacker;
+		if (state.enemy === attacker)
+			state.peak = Math.max(state.peak || 0, Number(gameState.sharedScript.playersData[attacker]?.popCount) || 0);
 		const defenders = this.selectExpertDefenseResponse(gameState, availableDefenders, threat, state, outmatched);
 		const defenderStrength = defenders.reduce((sum, ent) => sum + this.combatStrength(ent), 0);
 		state.responseIds = defenders.map(ent => ent.id());
@@ -8743,6 +8893,11 @@ export class ExpertDecisionController
 		const now = gameState.ai.elapsedTime;
 		this.taskStartedAt[id] = now;
 		intent.issuedBy = builder;
+		if (/^expert:(gymnasium|forge|arsenal):/.test(id))
+		{
+			const starter = gameState.getEntityById(builder);
+			if (starter && starter.owner() === PlayerID) commitBuilders([starter], id, PlayerID);
+		}
 		aiWarn("[EXPERT-BUILD] issued task=" + id + " builder=" + builder +
 			" queueSeconds=" + Math.round(now - (intent.queuedAt ?? now)));
 	}
@@ -8903,6 +9058,30 @@ export class ExpertDecisionController
 		let timeout = thirdBarracks ? policy.thirdBarracksAwaitingFoundationRetrySeconds : policy.barracksAwaitingFoundationRetrySeconds;
 		if (["forge", "temple", "arsenal", "gymnasium", "prytaneion", "cleruchy"].includes(kind))
 			timeout = Math.max(timeout, policy.strategicFoundationGraceSeconds);
+		const intent = this.activeTaskBuildIntent[taskId];
+		if (["forge", "gymnasium", "arsenal"].includes(kind) && intent?.issuedBy !== undefined)
+		{
+			const age = gameState.ai.elapsedTime - started;
+			if (!Number.isFinite(age) || age < 6 || this.findQueuedTask(gameState, taskId)) return false;
+			if (this.adoptOrphanFoundation(gameState, taskId, kind)) return false;
+			const builder = gameState.getEntityById(intent.issuedBy);
+			const task = this.foundationTracker.get(taskId);
+			const pos = builder && builder.owner() === PlayerID && builder.position();
+			const state = pos && builder.unitAIState?.() || "";
+			const distance = pos && task?.position ? Math.sqrt(SquareVectorDistance(pos, task.position)) : Infinity;
+			const building = /REPAIR|BUILD|CONSTRUCT/.test(state);
+			if (Number.isFinite(distance) && (intent.closest === undefined || distance < intent.closest - 1))
+			{
+				intent.closest = distance;
+				intent.approachedAt = gameState.ai.elapsedTime;
+			}
+			const moving = gameState.ai.elapsedTime - (intent.approachedAt ?? started) < 8;
+			if (building && (moving || age < timeout)) return false;
+			timeout = !pos ? 6 : moving ? 18 : 12;
+			if (age < timeout) return false;
+			aiWarn("[EXPERT-SITE] task=" + taskId + " reason=" + (!pos ? "starter-unavailable" :
+				building ? "no-progress" : "no-build-order") + " state=" + state + " distance=" + Math.round(distance));
+		}
 		if (!Number.isFinite(started) || gameState.ai.elapsedTime - started < timeout) return false;
 		if (this.adoptOrphanFoundation(gameState, taskId, kind)) return false;
 		const removed = this.cancelQueuedConstructionTask(gameState, taskId);
@@ -9245,6 +9424,9 @@ export class ExpertDecisionController
 				const action = branch ? { "builderPool": ["food", "food_owned"], "requiredBuilderIds": [...this.postWickerBranchWorkerIds] } :
 					{ "builderPool": savedPool };
 				const options = { "playerId": PlayerID, "taskId": plan.metadata.expertTaskId };
+				// A previously selected soldier may now be defending, carrying or dead.
+				if (["gymnasium", "forge", "arsenal"].includes(kind))
+					delete plan.metadata.expertBuilderId;
 				const starter = selectFoundationStarter(gameState, kind, plan.position, action, options);
 				if (starter)
 				{
@@ -9810,6 +9992,43 @@ export class ExpertDecisionController
 	// preparing siege.  If a healthy P3 attack is already on the field, one ram should
 	// be entering the pipeline so it can arrive with the follow-up rather than after the
 	// game is strategically over.
+	planExpertArsenal(gameState, frame, siegeContext, siegeStatus)
+	{
+		// Prepare the building during the City transition when the template
+		// permits it. Siege training keeps its own phase and resource checks.
+		const earlyArsenal = !this.expertDefenseState.active && this.isP3BoomDoctrine(gameState) && gameState.currentPhase() >= 2 &&
+			(gameState.currentPhase() >= 3 || this.HQ.phasing === 3 ||
+			 gameState.isResearching(gameState.getPhaseName(3))) &&
+			gameState.getPopulation() >= this.effectiveOperatingPopulationCap(gameState) - 50;
+		if ((siegeContext.active || earlyArsenal) && gameState.currentPhase() >= 2)
+		{
+			const arsenalType = gameState.applyCiv("structures/{civ}/arsenal");
+			const arsenal = gameState.getTemplate(arsenalType);
+			const arsenalBuildable = !!(arsenal && arsenal.available(gameState) && this.HQ.canBuild &&
+				this.HQ.canBuild(gameState, arsenalType));
+			const arsenalPipeline = this.builtByClass(gameState, "Arsenal").length + this.foundationsByClass(gameState, "Arsenal").length + (this.activeTaskByKind.arsenal ? 1 : 0);
+			const arsenalCost = arsenalBuildable && !siegeContext.active ? arsenal.cost() : {};
+			const bank = gameState.getResources();
+			const funded = ["food","wood","metal","stone"].every(r => (bank[r] || 0) >=
+				(arsenalCost[r] || 0) + ({ food: 250, wood: 200, metal: 50, stone: 0 })[r]);
+			if (arsenalBuildable && !arsenalPipeline && (siegeContext.active || funded) &&
+			    !frame.actions.some(a => a.kind === "arsenal" && a.type === "BUILD"))
+				frame = { ...frame, "actions": [...frame.actions, { "type": "BUILD", "kind": "arsenal", "role": siegeContext.finishing ? "finishing_siege" : siegeContext.p2KillSwitch ? "broken_p2_siege" : siegeContext.brokenTown ? "broken_p2_siege" : "p3_attack_siege",
+					"priority": siegeContext.finishing || siegeContext.brokenTown ? (Number(mergePolicy().expertFinishingArsenalPriority) || 118) : 96,
+					"builderCount": siegeContext.finishing || siegeContext.brokenTown || earlyArsenal ? 6 : 4,
+					"builderPool": ["wood", "citizenSoldierWood", "food", "farm", "stone", "metal"] }] };
+			if (siegeContext.active && gameState.ai.elapsedTime - this.lastFinishingDiag >= 15)
+			{
+				this.lastFinishingDiag = gameState.ai.elapsedTime;
+				aiWarn("[EXPERT-SIEGE] active enemy=" + siegeContext.targetPlayer + " enemyPop=" + siegeContext.enemyPopulation +
+					" ownPop=" + siegeContext.ownPopulation + " arsenal=" + arsenalPipeline +
+					" realSiege=" + siegeStatus.total + "/" + (siegeContext.desiredSiege || mergePolicy().expertFinishingSiegeTarget) + " popReserve=" + this.expertStrategicPopulationReserve + " mode=" +
+					(siegeContext.finishing ? "finish" : siegeContext.p2KillSwitch ? "p2-kill" : siegeContext.brokenTown ? "broken-p2" : "p3-push"));
+			}
+		}
+		return frame;
+	}
+
 	p3SiegeContext(gameState, finishing)
 	{
 		if (!gameState.currentPhase || gameState.currentPhase() < 2)
@@ -17740,7 +17959,7 @@ export class ExpertDecisionController
 		this.lastUpdateTurn = gameState.ai.playedTurn;
 		if (!this.versionLogged)
 		{
-			aiWarn("[EXPERT] version=15.9.1 player=" + PlayerID);
+			aiWarn("[EXPERT] version=15.9.2 player=" + PlayerID);
 			this.versionLogged = true;
 		}
 		let doctrine = this.ensureStrategicDoctrine(gameState);
@@ -17783,6 +18002,7 @@ export class ExpertDecisionController
 		// Expert plan (or explicitly by the reserve if no plan exists).
 		this.updateExpertCapState(gameState, queues);
 		this.updateRushWood(gameState, doctrine, accessIndex);
+		this.tryExpertOpportunity(gameState, cc);
 		this.updateExpertCombatAuthority(gameState);
 
 		// Compute the current production burn BEFORE assigning newly-created civilians.
@@ -18114,25 +18334,7 @@ export class ExpertDecisionController
 				" enemyPop=" + siegeContext.enemyPopulation + " enemyCombat=" + siegeContext.enemyCombat +
 				" escort=" + siegeContext.escortArmy + " reason=surviving-army-too-strong");
 		}
-		if (siegeContext.active && gameState.currentPhase && gameState.currentPhase() >= 2)
-		{
-			const arsenalType = gameState.applyCiv("structures/{civ}/arsenal");
-			const arsenalBuildable = !!(gameState.getTemplate(arsenalType) && this.HQ.canBuild && this.HQ.canBuild(gameState, arsenalType));
-			const arsenalPipeline = this.builtByClass(gameState, "Arsenal").length + this.foundationsByClass(gameState, "Arsenal").length + (this.activeTaskByKind.arsenal ? 1 : 0);
-			if (arsenalBuildable && !arsenalPipeline)
-				frame = { ...frame, "actions": [...frame.actions, { "type": "BUILD", "kind": "arsenal", "role": siegeContext.finishing ? "finishing_siege" : siegeContext.p2KillSwitch ? "broken_p2_siege" : siegeContext.brokenTown ? "broken_p2_siege" : "p3_attack_siege",
-					"priority": siegeContext.finishing || siegeContext.brokenTown ? (Number(mergePolicy().expertFinishingArsenalPriority) || 118) : 96,
-					"builderCount": siegeContext.finishing || siegeContext.brokenTown ? 6 : 4,
-					"builderPool": ["wood", "citizenSoldierWood", "food", "farm", "stone", "metal"] }] };
-			if (gameState.ai.elapsedTime - this.lastFinishingDiag >= 15)
-			{
-				this.lastFinishingDiag = gameState.ai.elapsedTime;
-				aiWarn("[EXPERT-SIEGE] active enemy=" + siegeContext.targetPlayer + " enemyPop=" + siegeContext.enemyPopulation +
-					" ownPop=" + siegeContext.ownPopulation + " arsenal=" + arsenalPipeline +
-					" realSiege=" + siegeStatus.total + "/" + (siegeContext.desiredSiege || mergePolicy().expertFinishingSiegeTarget) + " popReserve=" + this.expertStrategicPopulationReserve + " mode=" +
-					(siegeContext.finishing ? "finish" : siegeContext.p2KillSwitch ? "p2-kill" : siegeContext.brokenTown ? "broken-p2" : "p3-push"));
-			}
-		}
+		frame = this.planExpertArsenal(gameState, frame, siegeContext, siegeStatus);
 		// IT15.8.42 final authority: controller-side helpers above may propose work after
 		// the pure economy plan. Re-run arbitration immediately before execution.
 		frame = this.applyFinalEconomicSpendingArbiter(gameState, frame);
@@ -18402,6 +18604,8 @@ export class ExpertDecisionController
 			"woodMigrationsThisWindow": this.woodMigrationsThisWindow,
 			"expertFullSince": this.expertFullSince,
 			"expertDefenseState": { ...this.expertDefenseState },
+			"expertCounterWindow": this.expertCounterWindow,
+			"nextExpertOpportunity": this.nextExpertOpportunity,
 			"lastEmergencyTowerTime": this.lastEmergencyTowerTime,
 			"emergencyTowerCount": this.emergencyTowerCount,
 			"postWickerBerryPeelDone": this.postWickerBerryPeelDone,
@@ -18525,6 +18729,8 @@ export class ExpertDecisionController
 		this.woodMigrationWindowStart = Number.isFinite(data.woodMigrationWindowStart) ? data.woodMigrationWindowStart : -99999;
 		this.woodMigrationsThisWindow = Number(data.woodMigrationsThisWindow) || 0;
 		this.expertFullSince = data.expertFullSince;
+		this.expertCounterWindow = data.expertCounterWindow;
+		this.nextExpertOpportunity = data.nextExpertOpportunity;
 		this.expertDefenseState = data.expertDefenseState ? { ...data.expertDefenseState } : { "active": false, "stage": "idle", "startedAt": -99999, "lastSeen": -99999 };
 		this.lastEmergencyTowerTime = Number.isFinite(data.lastEmergencyTowerTime) ? data.lastEmergencyTowerTime : -99999;
 		this.emergencyTowerCount = Number(data.emergencyTowerCount) || 0;

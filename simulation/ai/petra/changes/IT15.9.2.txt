@@ -1,0 +1,45 @@
+Petra Expert 15.9.2
+Base 15.9.1. Replace the petra directory and start a new match.
+Check [EXPERT] version=15.9.2. The economy multiplier remains 1.15.
+Trainer queue changes were deferred. Reinforcement sizing and forge
+research selection are unchanged.
+
+1. Strategic opportunities
+Before creating the normal attack, consider an early offensive every
+12 game seconds from Town Phase. In the first minute after clearing
+a threat, check immediately and every five seconds, including in P1.
+The initial population ratios and minimum force sizes are
+  2.0 or higher     40
+  1.6 or higher     50
+  1.35 or higher    60 only after the attacking player's population
+                    dropped by at least 20 from the observed defense peak.
+Population decline is a proxy and does not count exact kills.
+Check healthy infantry, melee coverage, land access, defenders, combat
+strength, nearby reinforcements and static defenses. Leave at least
+12 eligible infantry home. The normal doctrine continues behind the push.
+Look for [EXPERT-OPPORTUNITY] and [EXPERT-AUTH] reason=counterattack
+or reason=dominance. A hold applies only to this early opportunity.
+
+2. Interception
+If the home reserve is insufficient and most of a departing army is
+still close, retire the march and mobilize nearby defenders as a group.
+Keep distant committed troops on their attack. Reassess survivors
+immediately after defense clears. Look for [EXPERT-INTERCEPT],
+[EXPERT-DEF] and the next [EXPERT-AUTH] event.
+
+3. Strategic construction
+Revalidate starters at dispatch for the forge, gymnasium and arsenal.
+Reserve the starter when the order goes out. Check missing builders,
+actual movement, build state and orphan foundations before retrying.
+An absent starter can trigger a retry after six seconds. Continued build
+progress can extend the old grace period. No timeouts on queued orders.
+P3 boom may prepare the arsenal from 50 below the operating population
+cap during the City transition, if permitted and funded. Protect the
+production cushion. Siege training still follows its existing rules.
+Watch [EXPERT-BUILD] and [EXPERT-SITE].
+
+Verification
+16 Node suites passed, including tests/initiative.test.cjs with simulated
+game state. 60 JS files passed syntax checks. No live match was run.
+In the next replay compare the time between defense clearing and launch,
+home reserve, actual exchange, successful foundations and first siege.
